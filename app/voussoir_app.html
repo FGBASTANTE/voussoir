@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="FGBASTANTE">
+<!-- Copyright (c) 2024 FGBASTANTE. Licencia MIT: véase la pestaña «Licencia» o el archivo LICENSE del repositorio. -->
+<title>Dovelas · Análisis de sensibilidad</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f3f4f2;
+  --surface-1: #ffffff;
+  --surface-2: #f7f8f6;
+  --border: #d9dbd6;
+  --grid: #ebece9;
+  --text-primary: #1b1d1c;
+  --text-secondary: #5f6461;
+  --accent: #1b64be;
+  --accent-ink: #ffffff;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --good: #0a8a1f;
+  --critical: #dc3c3d;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --math: "Cambria Math", Cambria, "STIX Two Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface-0: #141514;
+    --surface-1: #1c1d1c;
+    --surface-2: #232523;
+    --border: #353835;
+    --grid: #2b2d2b;
+    --text-primary: #ededeb;
+    --text-secondary: #a0a39f;
+    --accent: #6aabf1;
+    --accent-ink: #0e1a2a;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --good: #2bbf45;
+    --critical: #eb6263;
+  }
+}
+/* Durante la exportación de gráficos se fuerza el tema claro */
+:root[data-export] {
+  color-scheme: light;
+  --surface-1: #ffffff; --grid: #ebece9; --border: #d9dbd6;
+  --text-primary: #1b1d1c; --text-secondary: #5f6461;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac;
+  --critical: #dc3c3d; --good: #0a8a1f;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 14px/1.45 var(--font); background: var(--surface-0); color: var(--text-primary); }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Estructura ---------- */
+.shell { display: grid; grid-template-columns: 336px minmax(0, 1fr); min-height: 100vh; }
+.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--surface-1);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.side-head { padding: 18px 18px 10px; }
+.side-head h1 { font-size: 16px; line-height: 1.25; }
+.side-head p { margin: 4px 0 0; font-size: 12px; color: var(--text-secondary); }
+.side-body { padding: 4px 18px 14px; flex: 1; }
+.side-body h2 { font-size: 12px; color: var(--text-secondary); font-weight: 600; margin: 12px 0 4px; }
+.side details { margin-top: 10px; border-top: 1px solid var(--grid); padding-top: 6px; }
+.side summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-secondary); padding: 4px 0; }
+.side-actions { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+.side-sum { position: sticky; bottom: 0; background: var(--surface-1); border-top: 1px solid var(--border); padding: 12px 18px 14px; }
+.content { min-width: 0; display: flex; flex-direction: column; }
+nav.tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin;
+  padding: 0 24px; background: var(--surface-0); border-bottom: 1px solid var(--border); }
+nav.tabs button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: 12px 12px 10px;
+  font: inherit; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+nav.tabs button:hover { color: var(--text-primary); }
+nav.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); font-weight: 600; }
+main { padding: 20px 24px 56px; width: 100%; max-width: 1520px; }
+section.tab { display: none; }
+section.tab.active { display: block; }
+
+/* ---------- Filas de parámetros ---------- */
+.prow { display: grid; grid-template-columns: minmax(0, 1fr) 84px 40px; align-items: center; gap: 8px; padding: 2px 0; }
+.prow label { display: flex; align-items: baseline; gap: 8px; min-width: 0; cursor: text; }
+.sym { flex: none; min-width: 30px; font-family: var(--math); font-style: italic; font-size: 16px; }
+.sym sub { font-size: 10px; font-style: normal; }
+.nm { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prow.cfg .nm { color: var(--text-primary); }
+.unit { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.prow-chk { padding: 5px 0 3px; }
+.prow-chk .chk { font-size: 12.5px; cursor: pointer; }
+.prow input.num:disabled { opacity: .6; }
+
+/* ---------- Controles ---------- */
+input.num, select, input[type="text"] { font: inherit; color: var(--text-primary); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 5px; padding: 4px 7px; min-width: 0; }
+input.num { text-align: right; font-variant-numeric: tabular-nums; width: 100%; }
+input.num:hover, select:hover { border-color: var(--text-secondary); }
+input.invalid { border-color: var(--critical); background: color-mix(in srgb, var(--critical) 8%, var(--surface-2)); }
+.w-xs { width: 64px !important; } .w-s { width: 86px !important; } .w-m { width: 110px !important; } .w-l { width: 230px !important; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 4px 0 14px; }
+.field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+.toolbar .spacer { flex: 1; }
+button.btn { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--surface-1); color: var(--text-primary); cursor: pointer; white-space: nowrap; }
+button.btn:hover { border-color: var(--text-secondary); }
+button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.btn.small { font-size: 12px; padding: 3px 9px; }
+button.btn:disabled { opacity: .45; cursor: default; }
+.stale { font-size: 12px; color: var(--critical); align-self: center; }
+progress { width: 160px; align-self: center; }
+
+/* ---------- Tarjetas, figuras, tablas ---------- */
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin-bottom: 4px; }
+.lam-field { flex: 1; min-width: 220px; max-width: 520px; }
+.lam-field input { width: 100%; accent-color: var(--accent); }
+.lam-v { font-variant-numeric: tabular-nums; font-weight: 600; align-self: center; min-width: 70px; }
+.mc-top { display: grid; grid-template-columns: minmax(0, auto) minmax(320px, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 1180px) { .mc-top { grid-template-columns: minmax(0, 1fr); } }
+.lead { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; max-width: 900px; }
+.note { color: var(--text-secondary); font-size: 12px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+.cols3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+figure.fig { margin: 0; min-width: 0; }
+figure.fig figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+figure.fig h3 { font-size: 13px; color: var(--text-secondary); }
+.btn-dl { font: inherit; font-size: 12px; color: var(--text-secondary); background: none; border: 1px solid transparent;
+  border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+.btn-dl:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border); }
+.btn-dl:disabled { opacity: .35; cursor: default; }
+h3.sub { font-size: 13px; color: var(--text-secondary); margin: 18px 0 6px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+th { font-weight: 600; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.base { text-align: center; font-weight: 600; }
+#lo-table td:first-child, #mc-dist td:first-child { white-space: nowrap; }
+table.compact { width: auto; }
+
+/* ---------- Resultado ---------- */
+.status { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.status.ok { color: var(--good); }
+.status.fail { color: var(--critical); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 6px; }
+.tile { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; background: var(--surface-2); }
+.tile .lbl { font-size: 12px; color: var(--text-secondary); }
+.tile .val { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; margin: 2px 0; }
+.tile .sub { font-size: 12px; color: var(--text-secondary); }
+.mk { font-weight: 700; }
+.mk.ok { color: var(--good); } .mk.fail { color: var(--critical); }
+.detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 28px; }
+.detail div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 2px; border-bottom: 1px solid var(--grid); }
+.detail span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Resumen lateral */
+.sum-status { margin-bottom: 6px; font-size: 13px; }
+table.sum td { padding: 3px 0; border: 0; font-size: 13px; }
+table.sum td.num { padding-left: 8px; }
+table.sum td.mk { width: 22px; text-align: right; }
+
+/* ---------- Gráficos ---------- */
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+.chart .axis-title, .chart .legend-text { fill: var(--text-primary); font-size: 12px; }
+#tooltip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.5;
+  box-shadow: 0 2px 10px rgba(0,0,0,.18); display: none; z-index: 20; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Diálogo de exportación ---------- */
+dialog { border: 1px solid var(--border); border-radius: 10px; padding: 0; background: var(--surface-1); color: var(--text-primary); width: min(420px, 94vw); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog form { padding: 18px 20px; }
+dialog h2 { font-size: 15px; margin-bottom: 2px; }
+dialog .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin: 14px 0; }
+dialog .full { grid-column: 1 / -1; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.seg label { padding: 4px 12px; cursor: pointer; font-size: 13px; color: var(--text-primary); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-primary); }
+.dlg-info { font-size: 13px; padding: 8px 10px; background: var(--surface-2); border-radius: 6px; font-variant-numeric: tabular-nums; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* ---------- Licencia y marca ---------- */
+nav.tabs button.tab-minor { margin-left: auto; font-size: 12px; }
+.copy { margin-top: 10px; font-size: 11px; color: var(--text-secondary); }
+.copy a, .lead a { color: inherit; }
+pre.license { white-space: pre; overflow-x: auto; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; width: fit-content; max-width: 100%;
+  background: var(--surface-2); border: 1px solid var(--grid); border-radius: 6px; padding: 14px 16px; margin: 0; }
+
+/* ---------- Notas ---------- */
+.notes p, .notes li { max-width: 860px; }
+.notes h2 { font-size: 15px; margin: 6px 0 8px; }
+code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-radius: 3px; }
+
+/* ---------- Pantallas estrechas ---------- */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .side-sum { position: static; }
+  nav.tabs { padding: 0 12px; }
+  main { padding: 16px 12px 40px; }
+  .cols, .cols3 { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: 14px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ================= PANEL LATERAL ================= -->
+<aside class="side" aria-label="Parámetros">
+  <div class="side-head">
+    <h1>Estabilidad de estratos de techo</h1>
+    <p>Modelo de dovelas de Diederichs y Kaiser (1999)</p>
+  </div>
+  <div class="side-body">
+    <h2>Parámetros</h2>
+    <div id="param-list"></div>
+    <details id="cfg-box">
+      <summary>Modelo y FS mínimos admisibles</summary>
+      <div id="config-list"></div>
+    </details>
+    <div class="side-actions">
+      <button class="btn small" id="btn-reset" title="Restablece parámetros y distribuciones">Valores por defecto</button>
+      <button class="btn small" id="btn-save" title="Guarda parámetros y distribuciones en un archivo .json">Guardar</button>
+      <button class="btn small" id="btn-load" title="Carga un archivo .json guardado antes">Cargar</button>
+      <input type="file" id="file-load" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <div class="side-sum">
+    <div id="side-sum" aria-live="polite"></div>
+    <div class="copy">© 2024 FGBASTANTE. <a href="#" id="lnk-license">Licencia MIT</a></div>
+  </div>
+</aside>
+
+<div class="content">
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="t-res" aria-selected="true">Resultado</button>
+  <button role="tab" data-tab="t-sweep" aria-selected="false">Barrido</button>
+  <button role="tab" data-tab="t-abaco" aria-selected="false">Ábaco luz–espesor</button>
+  <button role="tab" data-tab="t-local" aria-selected="false">Sensibilidad local</button>
+  <button role="tab" data-tab="t-mc" aria-selected="false">Montecarlo</button>
+  <button role="tab" data-tab="t-notes" aria-selected="false">Modelo y supuestos</button>
+  <button role="tab" data-tab="t-license" aria-selected="false" class="tab-minor">Licencia</button>
+</nav>
+<main>
+
+<!-- ================= RESULTADO ================= -->
+<section class="tab active" id="t-res">
+  <div class="card">
+    <h2>Resultado determinista</h2>
+    <div id="det-status"></div>
+    <div class="tiles" id="det-tiles"></div>
+    <h3 class="sub">Detalle del cálculo</h3>
+    <div class="detail" id="det-detail"></div>
+  </div>
+  <div class="card">
+    <h2>Esquema de la viga</h2>
+    <p class="lead">Mueve el multiplicador de carga para ver cómo se flecha el estrato, cómo se estrecha el arco de compresión, qué valores de n se quedan sin arco estable y cómo crece el buckling limit B.L. Con λ = FS pandeo se alcanza el límite de pandeo; con λ = FS colapso, el de colapso inminente.</p>
+    <div class="toolbar">
+      <label class="field lam-field">Multiplicador de carga λ<input type="range" id="lam" min="0.2" max="3" step="0.01" value="1"></label>
+      <span id="lam-v" class="lam-v">λ = 1,00</span>
+      <button class="btn small" id="lam-1">λ = 1</button>
+      <button class="btn small" id="lam-b">λ = FS pandeo</button>
+      <button class="btn small" id="lam-c">λ = FS colapso</button>
+    </div>
+    <figure class="fig"><figcaption><h3>Viga dovelada</h3><button class="btn-dl" data-chart="res-dovela" disabled>Descargar</button></figcaption><div class="chart" id="res-dovela"></div></figure>
+  </div>
+</section>
+
+<!-- ================= BARRIDO ================= -->
+<section class="tab" id="t-sweep">
+  <div class="card">
+    <h2>Barrido de un parámetro</h2>
+    <p class="lead">Varía un parámetro entre dos valores con el resto fijos. La línea vertical de puntos marca el valor actual.</p>
+    <div class="toolbar">
+      <label class="field">Parámetro<select id="sw-param" class="w-l"></select></label>
+      <label class="field">Desde<input class="num w-s" id="sw-min" inputmode="decimal"></label>
+      <label class="field">Hasta<input class="num w-s" id="sw-max" inputmode="decimal"></label>
+      <label class="field">Puntos<input class="num w-xs" id="sw-n" inputmode="numeric" value="50"></label>
+      <button class="btn primary" id="sw-run">Calcular</button>
+      <span class="spacer"></span>
+      <button class="btn" id="sw-csv" disabled>Exportar CSV</button>
+    </div>
+    <div class="cols">
+      <figure class="fig"><figcaption><h3>Factores de seguridad</h3><button class="btn-dl" data-chart="sw-chart-fs" disabled>Descargar</button></figcaption><div class="chart" id="sw-chart-fs"></div></figure>
+      <figure class="fig"><figcaption><h3>Flecha en el centro</h3><button class="btn-dl" data-chart="sw-chart-def" disabled>Descargar</button></figcaption><div class="chart" id="sw-chart-def"></div></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ÁBACO ================= -->
+<section class="tab" id="t-abaco">
+  <div class="card">
+    <h2>Ábaco luz–espesor</h2>
+    <p class="lead">Mapa de estabilidad en el plano s–t con el resto de parámetros fijos. El color indica el modo que gobierna (menor FS): atenuado si cumple los FS mínimos, intenso si no. Las curvas son isolíneas del resultado elegido y el punto marca el caso actual.</p>
+    <div class="toolbar">
+      <label class="field">s desde (m)<input class="num w-s" id="ab-s0" inputmode="decimal"></label>
+      <label class="field">s hasta (m)<input class="num w-s" id="ab-s1" inputmode="decimal"></label>
+      <label class="field">t desde (m)<input class="num w-s" id="ab-t0" inputmode="decimal"></label>
+      <label class="field">t hasta (m)<input class="num w-s" id="ab-t1" inputmode="decimal"></label>
+      <label class="field">Resolución<select id="ab-res" class="w-m"><option value="30">30 × 30</option><option value="50" selected>50 × 50</option><option value="80">80 × 80</option></select></label>
+      <button class="btn" id="ab-reset">Rango por defecto</button>
+    </div>
+    <div class="toolbar">
+      <label class="field">Isolíneas de<select id="ab-out" class="w-l"><option value="gob">FS gobernante (mínimo)</option><option value="fsBuck">FS pandeo</option><option value="fsCrush">FS aplastamiento</option><option value="fsSlide">FS deslizamiento</option><option value="deflection">Flecha (mm)</option></select></label>
+      <label class="field">Niveles, separados por ;<input type="text" id="ab-lev" class="w-l" value="1; 1,5; 2; 3; 5"></label>
+      <button class="btn primary" id="ab-run">Calcular</button>
+      <progress id="ab-prog" value="0" max="1" hidden></progress>
+      <span class="stale" id="ab-stale" hidden>Los parámetros han cambiado: pulsa Calcular.</span>
+      <span class="spacer"></span>
+      <button class="btn" id="ab-csv" disabled>Exportar CSV</button>
+    </div>
+    <figure class="fig"><figcaption><h3>Ábaco luz–espesor</h3><button class="btn-dl" data-chart="ab-chart" disabled>Descargar</button></figcaption><div class="chart" id="ab-chart"></div></figure>
+    <p class="note" id="ab-note"></p>
+  </div>
+</section>
+
+<!-- ================= SENSIBILIDAD LOCAL ================= -->
+<section class="tab" id="t-local">
+  <div class="card">
+    <h2>Sensibilidad local (un factor cada vez)</h2>
+    <p class="lead">Cada parámetro se varía ±Δ % con el resto fijos. Elasticidad = (ΔY/Y)/(ΔX/X), por diferencias centradas.</p>
+    <div class="toolbar">
+      <label class="field">Resultado<select id="lo-out" class="w-l"></select></label>
+      <label class="field">Variación Δ (%)<input class="num w-xs" id="lo-pct" inputmode="decimal" value="10"></label>
+      <button class="btn primary" id="lo-run">Calcular</button>
+      <span class="spacer"></span>
+      <button class="btn" id="lo-csv" disabled>Exportar CSV</button>
+    </div>
+    <div class="cols">
+      <figure class="fig"><figcaption><h3>Diagrama tornado</h3><button class="btn-dl" data-chart="lo-tornado" disabled>Descargar</button></figcaption><div class="chart" id="lo-tornado"></div></figure>
+      <figure class="fig"><figcaption><h3>Diagrama spider (5 parámetros más influyentes)</h3><button class="btn-dl" data-chart="lo-spider" disabled>Descargar</button></figcaption><div class="chart" id="lo-spider"></div></figure>
+    </div>
+    <h3 class="sub">Tabla de resultados</h3>
+    <div class="scroll"><table id="lo-table"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ================= MONTECARLO ================= -->
+<section class="tab" id="t-mc">
+  <div class="card">
+    <div class="mc-top">
+      <div>
+        <h2>Distribuciones de los parámetros</h2>
+        <p class="lead">La media (normal, lognormal) o la moda (triangular) es el valor del panel de parámetros. Las normales de parámetros positivos se truncan en cero. Las variables se muestrean de forma independiente.</p>
+        <div class="scroll"><table id="mc-dist" class="compact"><thead><tr><th>Parámetro</th><th class="num">Valor</th><th>Distribución</th><th>Parámetros de la distribución</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <figure class="fig mc-fan"><figcaption><h3>Abanico de deformadas</h3><button class="btn-dl" data-chart="mc-fan" disabled>Descargar</button></figcaption>
+        <div class="chart" id="mc-fan"><p class="note">Ejecuta la simulación para ver las deformadas de los casos simulados, coloreadas por estado.</p></div></figure>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Simulación</h2>
+    <div class="toolbar">
+      <label class="field">Nº de simulaciones<input class="num w-m" id="mc-n" inputmode="numeric" value="10000"></label>
+      <label class="field">Semilla<input class="num w-s" id="mc-seed" inputmode="numeric" value="12345"></label>
+      <button class="btn primary" id="mc-run">Ejecutar</button>
+      <progress id="mc-prog" value="0" max="1" hidden></progress>
+      <span class="stale" id="mc-stale" hidden>Los parámetros han cambiado: vuelve a ejecutar.</span>
+      <span class="spacer"></span>
+      <button class="btn" id="mc-csv" disabled>Exportar muestras CSV</button>
+    </div>
+    <div id="mc-results" hidden>
+      <h3 class="sub">Probabilidad de fallo</h3>
+      <div class="scroll"><table id="mc-pf"><thead><tr><th>Modo de fallo</th><th>Criterio</th><th class="num">Casos</th><th class="num">P<sub>f</sub></th><th class="num">IC 95 % (Wilson)</th><th class="num">β = −Φ⁻¹(P<sub>f</sub>)</th></tr></thead><tbody></tbody></table></div>
+      <div class="cols3" style="margin-top:18px">
+        <figure class="fig"><figcaption><h3>Histograma FS pandeo</h3><button class="btn-dl" data-chart="mc-h-buck" disabled>Descargar</button></figcaption><div class="chart" id="mc-h-buck"></div></figure>
+        <figure class="fig" id="fig-h-col"><figcaption><h3>Histograma FS colapso</h3><button class="btn-dl" data-chart="mc-h-col" disabled>Descargar</button></figcaption><div class="chart" id="mc-h-col"></div></figure>
+        <figure class="fig"><figcaption><h3>Histograma FS aplastamiento</h3><button class="btn-dl" data-chart="mc-h-crush" disabled>Descargar</button></figcaption><div class="chart" id="mc-h-crush"></div></figure>
+        <figure class="fig"><figcaption><h3>Histograma FS deslizamiento</h3><button class="btn-dl" data-chart="mc-h-slide" disabled>Descargar</button></figcaption><div class="chart" id="mc-h-slide"></div></figure>
+      </div>
+      <h3 class="sub">Estadísticos de los resultados</h3>
+      <p class="note" style="margin-top:0">FS pandeo y FS colapso: todos los casos. Resto: solo casos con arco estable.</p>
+      <div class="scroll"><table id="mc-stats"><thead></thead><tbody></tbody></table></div>
+      <h3 class="sub">Sensibilidad global</h3>
+      <div class="toolbar"><label class="field">Resultado<select id="mc-corr-out" class="w-l"></select></label></div>
+      <figure class="fig" style="max-width:900px"><figcaption><h3>Correlación de rangos de Spearman</h3><button class="btn-dl" data-chart="mc-corr" disabled>Descargar</button></figcaption><div class="chart" id="mc-corr"></div></figure>
+      <p class="note">Solo intervienen los parámetros con distribución no fija. |ρ| alto indica que la variabilidad de ese parámetro domina la del resultado. En FS aplastamiento y deslizamiento los casos sin arco estable cuentan como FS = 0; en flecha y f<sub>m</sub> se excluyen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LICENCIA ================= -->
+<section class="tab" id="t-license">
+  <div class="card">
+    <h2>Licencia</h2>
+    <p class="lead">Texto del archivo LICENSE del repositorio <a href="https://github.com/FGBASTANTE/voussoir_r_m" target="_blank" rel="noopener">github.com/FGBASTANTE/voussoir_r_m</a>.</p>
+    <pre class="license">MIT License
+
+Copyright (c) 2024 Fernando
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+  </div>
+</section>
+
+<!-- ================= NOTAS ================= -->
+<section class="tab notes" id="t-notes">
+  <div class="card">
+    <h2>Modelo de cálculo</h2>
+    <p>Algoritmo iterativo de la figura 8 de Diederichs y Kaiser (1999), <i>Int. J. Rock Mech. Min. Sci.</i> 36, 97–117:</p>
+    <ol>
+      <li>Carga efectiva (ecs. 8 y 12): γ<sub>e</sub>* = γ·cos α + c<sub>s</sub>·q/t, con q = γ<sub>sup</sub>·h<sub>sup</sub> y c<sub>s</sub> = 7/9 por defecto (sobrecarga parabólica de la capa superior).
+          Con la casilla «cos α también en la sobrecarga» se usa (γ + c<sub>s</sub>·q/t)·cos α, como el programa original en Python.</li>
+      <li>Para n = 0,01 … 1,00 (espesor relativo de la zona comprimida): z₀ = t(1 − 2n/3), L = s + 8z₀²/(3s).</li>
+      <li>Iteración hasta convergencia del acortamiento elástico ΔL = f<sub>av</sub>·L/E: z = √(3s/8·(8z₀²/(3s) − ΔL)), f<sub>m</sub> = γ<sub>e</sub>s²/(4nz), f<sub>av</sub> = f<sub>m</sub>(2/3 + n)/3.</li>
+      <li>Si 8z₀²/(3s) − ΔL &lt; 0 el arco es inestable para ese n (pandeo / <i>snap-through</i>).</li>
+      <li>Se adopta la n con f<sub>m</sub> mínimo. Si ningún n es estable, el estrato falla por pandeo.</li>
+      <li>FS aplastamiento = k<sub>c</sub>·σ<sub>c</sub>/f<sub>m</sub> (ec. 18 con la resistencia in situ k<sub>c</sub>·σ<sub>c</sub>). Si σ<sub>c</sub> es la RCS de laboratorio, el artículo recomienda usar de 1/3 a 1/2 de ella (k<sub>c</sub> = 0,33–0,5; 0,5 por defecto); con resistencia in situ, k<sub>c</sub> = 1.
+          
+          FS deslizamiento en estribos = f<sub>m</sub>·n·tan φ/(γ<sub>e</sub>·s); flecha = z₀ − z.</li>
+      <li>Buckling limit (fig. 8): B.L. = 1 − (N<sub>max</sub> − N<sub>min</sub>), en %, donde N<sub>min</sub> y N<sub>max</sub> son los valores extremos de n con solución; 100 % si no hay ninguno.
+          El estrato se considera inestable por pandeo cuando B.L. alcanza el límite P («Límite pandeo, B.L. (%)», en el bloque «Modelo y FS mínimos admisibles»).</li>
+      <li>Colapso inminente (opcional): segundo límite P<sub>col</sub> &gt; P, 80 % por defecto. Se declara colapso inminente cuando B.L. alcanza P<sub>col</sub>,
+          y FS colapso es el multiplicador de γ<sub>e</sub> que lleva a ese límite (misma definición que FS pandeo con P<sub>col</sub> en lugar de P). Siempre FS colapso ≥ FS pandeo.</li>
+      <li>FS pandeo = λ<sub>crit</sub>: factor por el que hay que multiplicar γ<sub>e</sub> para que B.L. alcance P.
+          Se obtiene por bisección (tolerancia relativa 10⁻⁴) y se limita a 1000. Para cada n, f<sub>m</sub> y ΔL crecen con la carga, así que B.L. también crece y el límite es único.
+          FS pandeo &lt; 1 indica pandeo con la carga actual. Si además no existe ningún arco estable, FS aplastamiento y FS deslizamiento se dan como 0 y la flecha no está definida;
+          si existe alguno, se calculan con el de f<sub>m</sub> mínimo.</li>
+      <li>En el ábaco luz–espesor gobierna el modo con menor FS; si no existe arco estable, gobierna el pandeo.</li>
+    </ol>
+    <h2>Valores de referencia del límite de pandeo</h2>
+    <ul>
+      <li>35 %: límite de plastificación (<i>yield</i>) de Diederichs y Kaiser (1999), inicio del comportamiento no lineal; corresponde a una flecha en el centro de ≈ 0,1·T (fig. 10). También es el límite de diseño de Hutchinson y Diederichs (1996).</li>
+      <li>80–100 %: colapso, flecha ≈ 0,25·T (fig. 10). 80 % es el valor por defecto del límite de colapso inminente.</li>
+      <li>100 %: límite último (un único valor de n con solución), que coincide con las curvas de Evans y de Beer y Meek (1982); no es un límite de diseño conservador.</li>
+      <li>En rocas de baja resistencia a compresión la flecha crítica puede ser menor que el 10 % del espesor.</li>
+    </ul>
+    <h2>Limitaciones</h2>
+    <ul>
+      <li>E debe ser el módulo de deformación representativo del estrato; Diederichs y Kaiser recomiendan reducirlo cuando hay juntas transversales.</li>
+      <li>En Montecarlo las variables son independientes: no se modelan correlaciones (p. ej. entre σ<sub>c</sub> y E).</li>
+      <li>La probabilidad de fallo es tan fiable como las distribuciones asignadas; con P<sub>f</sub> muy pequeñas hacen falta muchas simulaciones (el IC lo indica).</li>
+    </ul>
+    <h2>Exportación de gráficos</h2>
+    <ul>
+      <li>Cada gráfico tiene un botón «Descargar»: PNG (con la resolución en ppp grabada en el archivo, de modo que Word o LaTeX lo insertan al tamaño indicado) o SVG vectorial con dimensiones en cm.</li>
+      <li>Los gráficos se exportan siempre con tema claro. El texto se dibuja a 8–9 pt al tamaño de impresión elegido.</li>
+    </ul>
+  </div>
+</section>
+</main>
+</div>
+</div>
+
+<!-- ================= DIÁLOGO DE EXPORTACIÓN ================= -->
+<dialog id="dlg-export" aria-labelledby="dlg-title">
+  <form method="dialog" id="exp-form">
+    <h2 id="dlg-title">Descargar gráfico</h2>
+    <div class="note" id="exp-name"></div>
+    <div class="grid">
+      <div class="field full">Formato
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="exp-fmt" value="png">PNG</label>
+          <label><input type="radio" name="exp-fmt" value="svg">SVG (vectorial)</label>
+        </div>
+      </div>
+      <label class="field">Ancho (cm)<input class="num" id="exp-w" inputmode="decimal"></label>
+      <label class="field">Alto (cm)<input class="num" id="exp-h" inputmode="decimal"></label>
+      <label class="chk full"><input type="checkbox" id="exp-keep"> Mantener la proporción del gráfico en pantalla</label>
+      <label class="field">Resolución (ppp)<select id="exp-dpi"><option value="150">150</option><option value="300">300</option><option value="600">600</option></select></label>
+      <div class="field">Fondo
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="exp-bg" value="white">Blanco</label>
+          <label><input type="radio" name="exp-bg" value="none">Transparente</label>
+        </div>
+      </div>
+      <label class="chk full"><input type="checkbox" id="exp-title"> Incluir el título</label>
+    </div>
+    <div class="dlg-info" id="exp-info"></div>
+    <div class="dlg-actions">
+      <button class="btn" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn primary" id="exp-go" value="ok">Descargar</button>
+    </div>
+  </form>
+</dialog>
+<div id="tooltip"></div>
+
+<!-- =====================================================================
+     MODELO (sin dependencias del DOM; lo usan también los tests en Node)
+     ===================================================================== -->
+<script id="modelo">
+var Modelo = (function () {
+  'use strict';
+  var DEG = Math.PI / 180;
+
+  // Parámetros físicos (participan en sensibilidad y Montecarlo)
+  var PARAMS = [
+    { key: 's',       sym: 's', name: 'Luz', label: 'Luz de la excavación, s',            unit: 'm',     def: 14,    positive: true },
+    { key: 't',       sym: 't', name: 'Espesor', label: 'Espesor del estrato, t',             unit: 'm',     def: 0.5,   positive: true },
+    { key: 'E',       sym: 'E', name: 'Mód. deformación', label: 'Módulo de deformación, E',           unit: 'MPa',   def: 19900, positive: true },
+    { key: 'gamma',   sym: 'γ', name: 'Peso específico', label: 'Peso específico del estrato, γ',     unit: 'kN/m³', def: 28.9,  positive: true },
+    { key: 'sigmaC',  sym: 'σ<sub>c</sub>', name: 'Compresión simple', label: 'Resistencia a compresión simple, σc', unit: 'MPa',  def: 95,    positive: true },
+    { key: 'alpha',   sym: 'α', name: 'Inclinación', label: 'Inclinación del estrato, α',         unit: '°',     def: 18,    positive: false, min: 0, max: 89.9 },
+    { key: 'phi',     sym: 'φ', name: 'Fricción estribos', label: 'Ángulo de fricción en estribos, φ',  unit: '°',     def: 36,    positive: true, max: 89.9 },
+    { key: 'gammaUp', sym: 'γ<sub>sup</sub>', name: 'Peso esp. capa sup.', label: 'Peso específico capa superior, γsup', unit: 'kN/m³', def: 25.9, positive: false, min: 0 },
+    { key: 'hUp',     sym: 'h<sub>sup</sub>', name: 'Espesor capa sup.', label: 'Espesor capa superior, hsup',        unit: 'm',     def: 1,     positive: false, min: 0 }
+  ];
+  // Configuración del modelo y criterios (no se varían en la sensibilidad)
+  var CONFIG = [
+    { key: 'surchCos', type: 'bool', sym: '', name: 'cos α también en la sobrecarga', label: 'Aplicar cos α también a la sobrecarga, como el programa original. Desactivado: γe* = γ·cos α + cs·q/T (ecs. 8 y 12 del artículo)', unit: '', def: false },
+    { key: 'surchCoef',   sym: 'c<sub>s</sub>', name: 'Coef. de sobrecarga', label: 'Coeficiente de sobrecarga, cs',        unit: '–', def: 7 / 9, positive: false, min: 0 },
+    { key: 'crushFactor', sym: 'k<sub>c</sub>', name: 'Factor aplast.', label: 'Factor de aplastamiento kc: FS = kc·σc/fm. Con σc de laboratorio, el artículo recomienda usar de 1/3 a 1/2 (kc = 0,33–0,5); con resistencia in situ, kc = 1', unit: '–', def: 0.5, positive: true },
+    { key: 'buckLimitPct', sym: '', name: 'Límite pandeo, B.L. (%)', label: 'Límite de pandeo: buckling limit B.L. = 1 − (Nmax − Nmin) a partir del cual el estrato se considera inestable (35 %: flecha ≈ 0,1·T)', unit: '%', def: 35, positive: true, max: 100 },
+    { key: 'collapseOn', type: 'bool', sym: '', name: 'Evaluar colapso inminente', label: 'Evaluar el colapso inminente con un segundo límite del buckling limit B.L.', unit: '', def: true },
+    { key: 'collapseLimitPct', sym: '', name: 'Límite colapso, B.L. (%)', label: 'Límite de colapso inminente: buckling limit B.L. a partir del cual el colapso se considera inminente (80–100 %: flecha ≈ 0,25·T)', unit: '%', def: 80, positive: true, max: 100 },
+    { key: 'fsLimBuck',   sym: '', name: 'FS mínimo, pandeo', label: 'FS mínimo admisible, pandeo',          unit: '–', def: 1, positive: true },
+    { key: 'fsLimCrush',  sym: '', name: 'FS mínimo, aplastamiento', label: 'FS mínimo admisible, aplastamiento',   unit: '–', def: 1, positive: true },
+    { key: 'fsLimSlide',  sym: '', name: 'FS mínimo, deslizamiento', label: 'FS mínimo admisible, deslizamiento',   unit: '–', def: 1, positive: true }
+  ];
+  var OUTPUTS = [
+    { key: 'fsBuck',     label: 'FS pandeo',          unit: '–' },
+    { key: 'fsCollapse', label: 'FS colapso',         unit: '–' },
+    { key: 'fsCrush',    label: 'FS aplastamiento',   unit: '–' },
+    { key: 'fsSlide',    label: 'FS deslizamiento',   unit: '–' },
+    { key: 'deflection', label: 'Flecha',             unit: 'mm' },
+    { key: 'fm',         label: 'Tensión máxima fm',  unit: 'MPa' }
+  ];
+
+  function defaults() {
+    var p = {};
+    PARAMS.concat(CONFIG).forEach(function (d) { p[d.key] = d.def; });
+    return p;
+  }
+
+  function validate(p) {
+    var errs = [];
+    PARAMS.concat(CONFIG).forEach(function (d) {
+      var v = p[d.key];
+      if (d.type === 'bool') { if (typeof v !== 'boolean') errs.push(d.key); return; }
+      if (d.key === 'collapseLimitPct' && !p.collapseOn) return;
+      if (typeof v !== 'number' || !isFinite(v)) errs.push(d.key);
+      else if (d.positive && v <= 0) errs.push(d.key);
+      else if (d.min !== undefined && v < d.min) errs.push(d.key);
+      else if (d.max !== undefined && v > d.max) errs.push(d.key);
+    });
+    // el límite de colapso debe superar al de pandeo
+    if (p.collapseOn && errs.indexOf('collapseLimitPct') < 0 && !(p.collapseLimitPct > p.buckLimitPct)) errs.push('collapseLimitPct');
+    return errs;
+  }
+
+  // Carga efectiva en MN/m³ (= MPa/m)
+  // Ecs. 8 y 12 del artículo: γe* = γ·cos α + cs·q/T. Opcionalmente (como el programa
+  // original) también se aplica cos α a la sobrecarga: (γ + cs·q/T)·cos α.
+  function cargaEfectiva(p) {
+    var c = Math.cos(p.alpha * DEG), sobrecarga = p.surchCoef * p.gammaUp * p.hUp / p.t;
+    return (p.gamma * c + sobrecarga * (p.surchCos ? c : 1)) / 1000;
+  }
+
+  // Arco para un valor de n con carga ge: devuelve la solución o null si es inestable
+  function arcoN(p, ge, n) {
+    var s = p.s, t = p.t, E = p.E;
+    var z0 = t * (1 - 2 / 3 * n);
+    var L = s + 8 / (3 * s) * z0 * z0;
+    var dl = 0, inc = 1, it = 0, z = NaN, fm = Infinity, fav = NaN;
+    while (inc > 1e-7 && it < 1000) {
+      it++;
+      var zchk = 8 / (3 * s) * z0 * z0 - dl;
+      if (zchk < 0) return null;
+      z = Math.sqrt(3 * s / 8 * zchk);
+      fm = z > 0 ? ge * s * s / (4 * n * z) : Infinity;
+      fav = fm / 3 * (2 / 3 + n);
+      var dlp = dl;
+      dl = fav / E * L;
+      inc = dl - dlp;
+    }
+    if (!isFinite(fm)) return null;
+    return { n: n, z0: z0, z: z, fm: fm, fav: fav, dl: dl, iter: it };
+  }
+
+  // Recorre n = 0,01 … 1,00: arco con fm mínimo y número de valores de n inestables
+  // Buckling limit (fig. 8 del artículo): B.L. = 1 − (Nmax − Nmin), en %, con Nmin y Nmax
+  // los valores extremos de n con solución; 100 % si no hay ninguno.
+  function buckLimit(kmin, kmax) { return kmin === null ? 100 : 100 - (kmax - kmin); }
+  function arco(p, ge) {
+    var best = null, unstable = 0, kmin = null, kmax = null;
+    for (var i = 1; i <= 100; i++) {
+      var c = arcoN(p, ge, i / 100);
+      if (c === null) { unstable++; continue; }
+      if (kmin === null) kmin = i;
+      kmax = i;
+      if (best === null || c.fm < best.fm) best = c;
+    }
+    return { best: best, unstable: unstable, bl: buckLimit(kmin, kmax) };
+  }
+
+  // Criterio de pandeo: el estrato es estable frente a pandeo si el porcentaje de
+  // valores de n sin arco estable es menor que P (buckLimitPct). Con P = 100 equivale
+  // a exigir que exista al menos un arco estable. Termina en cuanto el resultado es seguro.
+  // Estable frente a pandeo si B.L. < P, es decir, si (kmax − kmin) > 100 − P.
+  // Termina en cuanto el resultado es seguro.
+  function establePandeo(p, ge, P) {
+    var kmin = null, lim = 100 - P;
+    for (var i = 1; i <= 100; i++) {
+      if (kmin === null && 100 - i <= lim) return false;      // ya no cabe un intervalo suficiente
+      if (arcoN(p, ge, i / 100) === null) continue;
+      if (kmin === null) kmin = i;
+      if (i - kmin > lim) return true;
+    }
+    return false;
+  }
+
+  // FS frente a pandeo: multiplicador λ de la carga γe para el que el porcentaje de n
+  // inestables alcanza el límite P. Bisección geométrica; el límite es monótono porque,
+  // para cada n, fm y ΔL crecen con la carga.
+  var LAMBDA_MAX = 1000;
+  // lo0 (opcional): multiplicador del que se sabe que es estable para P (acota la búsqueda)
+  function multiplicadorCritico(p, ge, P, lo0) {
+    var estable = function (l) { return establePandeo(p, ge * l, P); };
+    var lo, hi;
+    if (lo0 > 0 && lo0 < LAMBDA_MAX && estable(lo0)) {
+      lo = lo0; hi = lo0 * 2;
+      while (estable(hi)) { lo = hi; hi *= 2; if (hi > LAMBDA_MAX) return LAMBDA_MAX; }
+    } else if (estable(1)) {
+      lo = 1; hi = 2;
+      while (estable(hi)) { lo = hi; hi *= 2; if (hi > LAMBDA_MAX) return LAMBDA_MAX; }
+    } else {
+      hi = 1; lo = 0.5;
+      while (!estable(lo)) { hi = lo; lo /= 2; if (lo < 1e-9) return 0; }
+    }
+    while (hi / lo > 1 + 1e-4) { var m = Math.sqrt(lo * hi); if (estable(m)) lo = m; else hi = m; }
+    return Math.sqrt(lo * hi);
+  }
+
+
+  function calcular(p) {
+    var ge = cargaEfectiva(p), s = p.s;
+    var a = arco(p, ge), best = a.best;
+    var r = { gammaE: ge, unstable: a.unstable, bl: a.bl, fsBuck: multiplicadorCritico(p, ge, p.buckLimitPct) };
+    // colapso inminente: mismo multiplicador de carga referido al límite P_col
+    r.fsCollapse = p.collapseOn ? multiplicadorCritico(p, ge, p.collapseLimitPct, r.fsBuck * (1 - 1e-3)) : NaN;
+    r.collapse = !!p.collapseOn && a.bl >= p.collapseLimitPct;
+    if (best === null) {
+      r.status = 'pandeo'; r.fsCrush = 0; r.fsSlide = 0; r.deflection = NaN; r.fm = NaN; r.n = NaN;
+    } else {
+      r.status = 'ok';
+      r.n = best.n; r.z0 = best.z0; r.z = best.z; r.fm = best.fm; r.fav = best.fav; r.dl = best.dl;
+      r.fsCrush = p.crushFactor * p.sigmaC / best.fm;
+      r.fsSlide = best.fm * best.n * Math.tan(p.phi * DEG) / (ge * s);
+      r.deflection = (best.z0 - best.z) * 1000;
+    }
+    r.buckling = a.bl >= p.buckLimitPct;        // pandeo con la carga actual
+    r.failBuckling = best === null || r.fsBuck < p.fsLimBuck;
+    r.failCrush = best !== null && r.fsCrush < p.fsLimCrush;
+    r.failSlide = best !== null && r.fsSlide < p.fsLimSlide;
+    r.fail = r.failBuckling || r.failCrush || r.failSlide;
+    return r;
+  }
+
+  function withValue(p, key, v) { var q = Object.assign({}, p); q[key] = v; return q; }
+
+  function barrido(p, key, a, b, npts) {
+    var out = [];
+    for (var i = 0; i < npts; i++) {
+      var v = a + (b - a) * i / (npts - 1);
+      out.push({ x: v, r: calcular(withValue(p, key, v)) });
+    }
+    return out;
+  }
+
+  // Tornado: ±pct % de cada parámetro físico
+  function sensibilidadLocal(p, pct) {
+    var base = calcular(p), d = pct / 100;
+    return { base: base, rows: PARAMS.map(function (def) {
+      var x = p[def.key];
+      var lo = calcular(withValue(p, def.key, x * (1 - d)));
+      var hi = calcular(withValue(p, def.key, x * (1 + d)));
+      var el = {};
+      OUTPUTS.forEach(function (o) {
+        var y0 = base[o.key];
+        el[o.key] = (x === 0 || !isFinite(y0) || y0 === 0) ? NaN : (hi[o.key] - lo[o.key]) / (2 * d * y0);
+      });
+      return { key: def.key, label: def.label, x: x, lo: lo, hi: hi, elasticity: el };
+    }) };
+  }
+
+  function spider(p, key, pct, steps) {
+    var out = [];
+    for (var i = -steps; i <= steps; i++) {
+      var f = pct * i / steps;
+      out.push({ pct: f, r: calcular(withValue(p, key, p[key] * (1 + f / 100))) });
+    }
+    return out;
+  }
+
+  // ---------- Aleatoriedad y distribuciones ----------
+  function rng(seed) {               // mulberry32
+    var a = seed >>> 0;
+    var gen = function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    var spare = null;
+    gen.normal = function () {
+      if (spare !== null) { var v = spare; spare = null; return v; }
+      var u, w;
+      do { u = gen(); } while (u === 0);
+      w = gen();
+      var r = Math.sqrt(-2 * Math.log(u));
+      spare = r * Math.sin(2 * Math.PI * w);
+      return r * Math.cos(2 * Math.PI * w);
+    };
+    return gen;
+  }
+
+  // dist: {type: 'fija'|'normal'|'lognormal'|'uniforme'|'triangular', cov (fracción), min, max}
+  function validarDist(value, dist) {
+    switch (dist.type) {
+      case 'fija': return null;
+      case 'normal': case 'lognormal':
+        if (!(dist.cov > 0)) return 'CoV debe ser > 0';
+        if (dist.type === 'lognormal' && !(value > 0)) return 'la media debe ser > 0';
+        return null;
+      case 'uniforme':
+        return (dist.min < dist.max) ? null : 'Mín < Máx';
+      case 'triangular':
+        return (dist.min <= value && value <= dist.max && dist.min < dist.max) ? null : 'Mín ≤ valor ≤ Máx';
+    }
+    return 'tipo desconocido';
+  }
+
+  function muestrear(value, dist, g, positive) {
+    switch (dist.type) {
+      case 'normal':
+        for (var k = 0; k < 1000; k++) {
+          var x = value + dist.cov * Math.abs(value) * g.normal();
+          if (!positive || x > 0) return x;
+        }
+        return value;
+      case 'lognormal':
+        var s2 = Math.log(1 + dist.cov * dist.cov);
+        return Math.exp(Math.log(value) - s2 / 2 + Math.sqrt(s2) * g.normal());
+      case 'uniforme':
+        return dist.min + (dist.max - dist.min) * g();
+      case 'triangular':
+        var a = dist.min, b = dist.max, c = value, u = g(), fc = (c - a) / (b - a);
+        return u < fc ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c));
+      default:
+        return value;
+    }
+  }
+
+  function muestraParametros(p, dists, g) {
+    var q = Object.assign({}, p);
+    PARAMS.forEach(function (d) {
+      var dist = dists[d.key];
+      if (dist && dist.type !== 'fija') {
+        var v = muestrear(p[d.key], dist, g, d.positive);
+        if (d.min !== undefined) v = Math.max(v, d.min);
+        if (d.max !== undefined) v = Math.min(v, d.max);
+        q[d.key] = v;
+      }
+    });
+    return q;
+  }
+
+  // ---------- Estadística ----------
+  function wilson(k, n) {
+    if (n === 0) return [NaN, NaN];
+    var z = 1.959963984540054, ph = k / n, z2 = z * z;
+    var den = 1 + z2 / n, c = (ph + z2 / (2 * n)) / den;
+    var h = z * Math.sqrt(ph * (1 - ph) / n + z2 / (4 * n * n)) / den;
+    return [Math.max(0, c - h), Math.min(1, c + h)];
+  }
+
+  // Inversa de la normal estándar (Acklam)
+  function invNorm(p) {
+    if (p <= 0) return -Infinity;
+    if (p >= 1) return Infinity;
+    var a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+    var b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+    var c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+    var d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+    var pl = 0.02425, q, r;
+    if (p < pl) { q = Math.sqrt(-2 * Math.log(p));
+      return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p));
+      return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+    q = p - 0.5; r = q * q;
+    return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  }
+
+  function ranks(arr) {
+    var idx = arr.map(function (v, i) { return i; }).sort(function (i, j) { return arr[i] - arr[j]; });
+    var r = new Array(arr.length), i = 0;
+    while (i < idx.length) {
+      var j = i;
+      while (j + 1 < idx.length && arr[idx[j + 1]] === arr[idx[i]]) j++;
+      var avg = (i + j) / 2 + 1;
+      for (var k = i; k <= j; k++) r[idx[k]] = avg;
+      i = j + 1;
+    }
+    return r;
+  }
+
+  function pearson(x, y) {
+    var n = x.length, mx = 0, my = 0;
+    for (var i = 0; i < n; i++) { mx += x[i]; my += y[i]; }
+    mx /= n; my /= n;
+    var sxy = 0, sxx = 0, syy = 0;
+    for (i = 0; i < n; i++) { var dx = x[i] - mx, dy = y[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; }
+    return (sxx === 0 || syy === 0) ? NaN : sxy / Math.sqrt(sxx * syy);
+  }
+
+  function spearman(x, y) { return pearson(ranks(x), ranks(y)); }
+
+  function descriptivos(v) {
+    v = v.filter(function (x) { return isFinite(x); }).sort(function (a, b) { return a - b; });
+    var n = v.length;
+    if (!n) return null;
+    var m = v.reduce(function (a, b) { return a + b; }, 0) / n;
+    var sd = Math.sqrt(v.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / Math.max(1, n - 1));
+    var q = function (f) { var h = (n - 1) * f, l = Math.floor(h); return v[l] + (h - l) * ((v[Math.min(l + 1, n - 1)]) - v[l]); };
+    return { n: n, mean: m, sd: sd, min: v[0], p05: q(0.05), p50: q(0.5), p95: q(0.95), max: v[n - 1] };
+  }
+
+  // Estado del arco para la carga λ·γe: arco de fm mínimo, nº de n inestables y estabilidad de cada n
+  function estadoCarga(p, lam) {
+    var ge = cargaEfectiva(p) * lam, cells = [], best = null, unstable = 0, kmin = null, kmax = null;
+    for (var i = 1; i <= 100; i++) {
+      var c = arcoN(p, ge, i / 100);
+      cells.push(c !== null);
+      if (c === null) { unstable++; continue; }
+      if (kmin === null) kmin = i;
+      kmax = i;
+      if (best === null || c.fm < best.fm) best = c;
+    }
+    return { best: best, unstable: unstable, bl: buckLimit(kmin, kmax), cells: cells, gammaE: ge };
+  }
+
+  return {
+    estadoCarga: estadoCarga,
+    PARAMS: PARAMS, CONFIG: CONFIG, LAMBDA_MAX: LAMBDA_MAX, OUTPUTS: OUTPUTS, defaults: defaults, validate: validate,
+    cargaEfectiva: cargaEfectiva, calcular: calcular, barrido: barrido, sensibilidadLocal: sensibilidadLocal,
+    spider: spider, rng: rng, validarDist: validarDist, muestrear: muestrear, muestraParametros: muestraParametros,
+    wilson: wilson, invNorm: invNorm, spearman: spearman, descriptivos: descriptivos
+  };
+})();
+</script>
+
+<!-- =====================================================================
+     GRÁFICOS SVG Y EXPORTACIÓN
+     ===================================================================== -->
+<script>
+var Charts = (function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var tip = document.getElementById('tooltip');
+  var registry = {};
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function col(c) { return (c && c.indexOf('--') === 0) ? css(c) : c; }
+  function fmt(v, d) {
+    if (!isFinite(v)) return '–';
+    var a = Math.abs(v);
+    if (d === undefined) d = a >= 1000 ? 0 : a >= 100 ? 1 : a >= 10 ? 2 : 3;
+    return v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function niceTicks(lo, hi, count) {
+    if (!isFinite(lo) || !isFinite(hi)) return [0, 1];
+    if (lo === hi) { lo -= Math.abs(lo) * 0.1 || 1; hi += Math.abs(hi) * 0.1 || 1; }
+    var span = hi - lo, step = Math.pow(10, Math.floor(Math.log10(span / count)));
+    var err = span / count / step;
+    if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+    var t = [], start = Math.floor(lo / step) * step;
+    for (var v = start; v <= hi + step * 0.5; v += step) t.push(+v.toFixed(12));
+    if (t[t.length - 1] < hi) t.push(+(t[t.length - 1] + step).toFixed(12));
+    return t;
+  }
+  function tickFmt(ticks) {
+    var step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 1;
+    var d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
+    return function (v) { return fmt(v, Math.min(d, 6)); };
+  }
+  function showTip(html, ev) {
+    tip.innerHTML = html; tip.style.display = 'block';
+    var x = ev.clientX + 14, y = ev.clientY + 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - 14;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hideTip() { tip.style.display = 'none'; }
+
+  function register(container, fn, o) {
+    if (!container.id) return;
+    registry[container.id] = { fn: fn, opts: o };
+    var b = document.querySelector('.btn-dl[data-chart="' + container.id + '"]');
+    if (b) b.disabled = false;
+  }
+  function textWidth(t, fallback) { var w = 0; try { w = t.getComputedTextLength(); } catch (e) {} return w > 0 ? w : fallback; }
+
+  // Marco común: título y leyenda dentro del SVG (para que se exporten)
+  function frame(container, o, margin) {
+    container.innerHTML = '';
+    var W = o._width || Math.max(300, container.clientWidth || 560);
+    var svg = el('svg', { role: 'img' }, container);
+    var top = 0;
+    if (o._title) { var tt = el('text', { x: 0, y: 15, 'class': 'chart-title' }, svg); tt.textContent = o._title; top = 28; }
+    var legend = o.legend;
+    if (legend && legend.length > 1) {
+      var x = 0, y = top + 10;
+      legend.forEach(function (it) {
+        var g = el('g', {}, svg);
+        var t = el('text', { x: 18, y: y + 4, 'class': 'legend-text' }, g); t.textContent = it.name;
+        var w = 18 + textWidth(t, it.name.length * 6.8) + 18;
+        if (x > 0 && x + w > W) { x = 0; y += 20; t.setAttribute('y', y + 4); }
+        if (it.line) el('rect', { x: 0, y: y - 1, width: 14, height: 2.5, rx: 1, fill: col(it.color) }, g);
+        else el('rect', { x: 0, y: y - 6, width: 12, height: 12, rx: 3, fill: col(it.color) }, g);
+        g.setAttribute('transform', 'translate(' + x + ',0)');
+        x += w;
+      });
+      top = y + 16;
+    }
+    var m = Object.assign({ t: 10, r: 16, b: 44, l: 56 }, margin || {});
+    m.t += top;
+    var H = o._height || ((o.height || 280) + top);
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    return { svg: svg, W: W, H: H, m: m, iw: W - m.l - m.r, ih: H - m.t - m.b };
+  }
+
+  function axes(f, xs, ys, xt, yt, xLabel, yLabel, xFmt) {
+    var g = el('g', {}, f.svg), yf = tickFmt(yt), xf = xFmt || tickFmt(xt || []);
+    yt.forEach(function (v) {
+      var y = ys(v);
+      el('line', { x1: f.m.l, x2: f.m.l + f.iw, y1: y, y2: y, stroke: css('--grid'), 'stroke-width': 1 }, g);
+      var t = el('text', { x: f.m.l - 6, y: y + 4, 'text-anchor': 'end' }, g); t.textContent = yf(v);
+    });
+    if (xt) xt.forEach(function (v) {
+      var x = xs(v);
+      el('line', { x1: x, x2: x, y1: f.m.t + f.ih, y2: f.m.t + f.ih + 4, stroke: css('--border') }, g);
+      var t = el('text', { x: x, y: f.m.t + f.ih + 16, 'text-anchor': 'middle' }, g); t.textContent = xf(v);
+    });
+    el('line', { x1: f.m.l, x2: f.m.l + f.iw, y1: f.m.t + f.ih, y2: f.m.t + f.ih, stroke: css('--border') }, g);
+    if (xLabel) { var a = el('text', { x: f.m.l + f.iw / 2, y: f.H - 6, 'text-anchor': 'middle', 'class': 'axis-title' }, g); a.textContent = xLabel; }
+    if (yLabel) { var b = el('text', { x: 12, y: f.m.t + f.ih / 2, 'text-anchor': 'middle', 'class': 'axis-title',
+      transform: 'rotate(-90 12 ' + (f.m.t + f.ih / 2) + ')' }, g); b.textContent = yLabel; }
+  }
+
+  function refLine(f, ys, y, label) {
+    var yy = ys(y);
+    if (yy < f.m.t || yy > f.m.t + f.ih) return;
+    el('line', { x1: f.m.l, x2: f.m.l + f.iw, y1: yy, y2: yy, stroke: css('--critical'), 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, f.svg);
+    var t = el('text', { x: f.m.l + f.iw - 4, y: yy - 5, 'text-anchor': 'end' }, f.svg); t.textContent = label;
+  }
+
+  function emptyMsg(f, msg) { var t = el('text', { x: f.W / 2, y: f.m.t + f.ih / 2, 'text-anchor': 'middle' }, f.svg); t.textContent = msg; }
+
+  // ---------------- Línea ----------------
+  function line(container, o) {
+    register(container, line, o);
+    o.legend = o.series.map(function (s) { return { name: s.name, color: s.color, line: true }; });
+    var f = frame(container, o);
+    var xsAll = [], ysAll = [];
+    o.series.forEach(function (s) { s.pts.forEach(function (p) { if (isFinite(p[1])) { xsAll.push(p[0]); ysAll.push(p[1]); } }); });
+    (o.hLines || []).forEach(function (h) { ysAll.push(h.y); });
+    if (!xsAll.length) { emptyMsg(f, 'Sin resultados estables en el rango'); return; }
+    var x0 = Math.min.apply(null, xsAll), x1 = Math.max.apply(null, xsAll);
+    var yt = niceTicks(Math.min(0, Math.min.apply(null, ysAll)), Math.max.apply(null, ysAll), 5);
+    var xs = function (v) { return f.m.l + (x1 === x0 ? 0.5 : (v - x0) / (x1 - x0)) * f.iw; };
+    var ys = function (v) { return f.m.t + f.ih - (v - yt[0]) / (yt[yt.length - 1] - yt[0]) * f.ih; };
+    var xt = niceTicks(x0, x1, 6).filter(function (v) { return v >= x0 - 1e-9 && v <= x1 + 1e-9; });
+    axes(f, xs, ys, xt, yt, o.xLabel, o.yLabel, o.xFmt);
+    (o.hLines || []).forEach(function (h) { refLine(f, ys, h.y, h.label); });
+    if (o.vLine !== undefined && o.vLine >= x0 && o.vLine <= x1) {
+      var vx = xs(o.vLine);
+      el('line', { x1: vx, x2: vx, y1: f.m.t, y2: f.m.t + f.ih, stroke: css('--text-secondary'), 'stroke-width': 1, 'stroke-dasharray': '2 3' }, f.svg);
+    }
+    o.series.forEach(function (s) {
+      var d = '', pen = false;
+      s.pts.forEach(function (p) {
+        if (!isFinite(p[1])) { pen = false; return; }
+        d += (pen ? 'L' : 'M') + xs(p[0]).toFixed(1) + ' ' + ys(p[1]).toFixed(1); pen = true;
+      });
+      el('path', { d: d, fill: 'none', stroke: col(s.color), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, f.svg);
+    });
+    var cross = el('line', { y1: f.m.t, y2: f.m.t + f.ih, stroke: css('--text-secondary'), 'stroke-width': 1, visibility: 'hidden' }, f.svg);
+    var dots = o.series.map(function (s) { return el('circle', { r: 4, fill: col(s.color), stroke: css('--surface-1'), 'stroke-width': 2, visibility: 'hidden' }, f.svg); });
+    var hit = el('rect', { x: f.m.l, y: f.m.t, width: f.iw, height: f.ih, fill: 'transparent' }, f.svg);
+    hit.addEventListener('mousemove', function (ev) {
+      var r = f.svg.getBoundingClientRect(), px = (ev.clientX - r.left) * f.W / r.width;
+      var xv = x0 + (px - f.m.l) / f.iw * (x1 - x0), ref = o.series[0].pts, bi = 0;
+      for (var i = 1; i < ref.length; i++) if (Math.abs(ref[i][0] - xv) < Math.abs(ref[bi][0] - xv)) bi = i;
+      var X = ref[bi][0], cx = xs(X);
+      cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+      var html = '<b>' + (o.xLabel || 'x') + ': ' + (o.xTip || o.xFmt || fmt)(X) + '</b>';
+      o.series.forEach(function (s, k) {
+        var p = s.pts[bi], ok = p && isFinite(p[1]);
+        dots[k].setAttribute('visibility', ok ? 'visible' : 'hidden');
+        if (ok) { dots[k].setAttribute('cx', cx); dots[k].setAttribute('cy', ys(p[1])); }
+        html += '<br><span style="color:' + col(s.color) + '">■</span> ' + s.name + ': ' + (ok ? (s.fmtV ? s.fmtV(p[1]) : fmt(p[1], s.dec)) : 'sin arco estable');
+      });
+      showTip(html, ev);
+    });
+    hit.addEventListener('mouseleave', function () { cross.setAttribute('visibility', 'hidden'); dots.forEach(function (d) { d.setAttribute('visibility', 'hidden'); }); hideTip(); });
+  }
+
+  // ---------------- Tornado ----------------
+  function tornado(container, o) {
+    register(container, tornado, o);
+    var rows = o.rows;
+    o.legend = [{ name: o.loName, color: '--series-1' }, { name: o.hiName, color: '--series-2' }];
+    var f = frame(container, Object.assign(o, { height: o.height || rows.length * 30 + 50 }), { l: 150, r: 24, t: 6, b: 40 });
+    var slot = f.ih / rows.length, bh = Math.min(26, slot * 0.74);
+    var vals = [o.base];
+    rows.forEach(function (r) { if (isFinite(r.lo)) vals.push(r.lo); if (isFinite(r.hi)) vals.push(r.hi); });
+    var xt = niceTicks(Math.min.apply(null, vals), Math.max.apply(null, vals), 6), xf = tickFmt(xt);
+    var xs = function (v) { return f.m.l + (v - xt[0]) / (xt[xt.length - 1] - xt[0]) * f.iw; };
+    xt.forEach(function (v) {
+      el('line', { x1: xs(v), x2: xs(v), y1: f.m.t, y2: f.m.t + f.ih, stroke: css('--grid') }, f.svg);
+      var t = el('text', { x: xs(v), y: f.m.t + f.ih + 16, 'text-anchor': 'middle' }, f.svg); t.textContent = xf(v);
+    });
+    var at = el('text', { x: f.m.l + f.iw / 2, y: f.H - 6, 'text-anchor': 'middle', 'class': 'axis-title' }, f.svg); at.textContent = o.xLabel;
+    rows.forEach(function (r, i) {
+      var y = f.m.t + i * slot + (slot - bh) / 2;
+      var lt = el('text', { x: f.m.l - 8, y: y + bh / 2 + 4, 'text-anchor': 'end' }, f.svg); lt.textContent = r.short || r.label;
+      [['lo', '--series-1', o.loName], ['hi', '--series-2', o.hiName]].forEach(function (sd) {
+        var v = r[sd[0]]; if (!isFinite(v)) return;
+        var a = Math.min(xs(v), xs(o.base)), w = Math.abs(xs(v) - xs(o.base));
+        var rect = el('rect', { x: a, y: y, width: Math.max(w, 1), height: bh, rx: 3, fill: col(sd[1]) }, f.svg);
+        rect.addEventListener('mousemove', function (ev) { showTip('<b>' + r.label + '</b><br>' + sd[2] + ': ' + fmt(v, o.dec) + '<br>Base: ' + fmt(o.base, o.dec), ev); });
+        rect.addEventListener('mouseleave', hideTip);
+      });
+    });
+    var bx = xs(o.base);
+    el('line', { x1: bx, x2: bx, y1: f.m.t, y2: f.m.t + f.ih, stroke: css('--text-primary'), 'stroke-width': 1.5 }, f.svg);
+  }
+
+  // ---------------- Histograma ----------------
+  function histogram(container, o) {
+    register(container, histogram, o);
+    var v = o.values.filter(function (x) { return isFinite(x); });
+    var f = frame(container, Object.assign(o, { height: o.height || 240 }));
+    if (!v.length) { emptyMsg(f, 'Ningún caso con arco estable'); return; }
+    v.sort(function (a, b) { return a - b; });
+    var lo = v[0], hi = v[Math.min(v.length - 1, Math.floor(v.length * 0.995))];
+    if (o.vLine !== undefined) { lo = Math.min(lo, o.vLine); hi = Math.max(hi, o.vLine); }
+    var nb = o.bins || 40, xt = niceTicks(lo, hi, 6); lo = xt[0]; hi = xt[xt.length - 1];
+    var w = (hi - lo) / nb, counts = new Array(nb).fill(0), over = 0;
+    v.forEach(function (x) { var k = Math.floor((x - lo) / w); if (k >= nb) { if (x > hi) over++; k = nb - 1; } if (k < 0) k = 0; counts[k]++; });
+    var yt = niceTicks(0, Math.max.apply(null, counts), 4);
+    var xs = function (x) { return f.m.l + (x - lo) / (hi - lo) * f.iw; };
+    var ys = function (c) { return f.m.t + f.ih - c / yt[yt.length - 1] * f.ih; };
+    axes(f, xs, ys, xt, yt, o.xLabel, 'Frecuencia');
+    counts.forEach(function (c, k) {
+      if (!c) return;
+      var x = xs(lo + k * w), bw = Math.max(1, xs(lo + (k + 1) * w) - x - 1);
+      var a = lo + k * w, b = a + w;
+      var fill = (o.vLine !== undefined && b <= o.vLine) ? css('--critical') : col(o.color);
+      var rect = el('rect', { x: x, y: ys(c), width: bw, height: f.m.t + f.ih - ys(c), fill: fill, rx: 1 }, f.svg);
+      rect.addEventListener('mousemove', function (ev) { showTip(fmt(a, o.dec) + ' – ' + fmt(b, o.dec) + '<br>' + c + ' casos (' + fmt(100 * c / o.values.length, 2) + ' %)', ev); });
+      rect.addEventListener('mouseleave', hideTip);
+    });
+    if (o.vLine !== undefined) {
+      var vx = xs(o.vLine);
+      el('line', { x1: vx, x2: vx, y1: f.m.t, y2: f.m.t + f.ih, stroke: css('--critical'), 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, f.svg);
+      var tl = el('text', { x: vx + 4, y: f.m.t + 12 }, f.svg); tl.textContent = 'FS límite = ' + fmt(o.vLine, 2);
+    }
+    if (over) { var to = el('text', { x: f.m.l + f.iw, y: f.m.t + 28, 'text-anchor': 'end' }, f.svg); to.textContent = over + ' casos > ' + fmt(hi, 2) + ' en la última barra'; }
+  }
+
+  // ---------------- Barras horizontales (ρ) ----------------
+  function bars(container, o) {
+    register(container, bars, o);
+    var rows = o.rows;
+    var f = frame(container, Object.assign(o, { height: o.height || rows.length * 28 + 46 }), { l: 150, r: 50, t: 6, b: 40 });
+    var slot = f.ih / rows.length, bh = Math.min(24, slot * 0.72);
+    var xs = function (v) { return f.m.l + (v + 1) / 2 * f.iw; };
+    [-1, -0.5, 0, 0.5, 1].forEach(function (v) {
+      el('line', { x1: xs(v), x2: xs(v), y1: f.m.t, y2: f.m.t + f.ih, stroke: v === 0 ? css('--text-secondary') : css('--grid') }, f.svg);
+      var t = el('text', { x: xs(v), y: f.m.t + f.ih + 16, 'text-anchor': 'middle' }, f.svg); t.textContent = fmt(v, 1);
+    });
+    var at = el('text', { x: f.m.l + f.iw / 2, y: f.H - 6, 'text-anchor': 'middle', 'class': 'axis-title' }, f.svg); at.textContent = o.xLabel;
+    rows.forEach(function (r, i) {
+      var y = f.m.t + i * slot + (slot - bh) / 2;
+      var lt = el('text', { x: f.m.l - 8, y: y + bh / 2 + 4, 'text-anchor': 'end' }, f.svg); lt.textContent = r.short || r.label;
+      if (!isFinite(r.value)) return;
+      var a = Math.min(xs(0), xs(r.value)), w = Math.abs(xs(r.value) - xs(0));
+      var rect = el('rect', { x: a, y: y, width: Math.max(1, w), height: bh, rx: 3, fill: col(o.color) }, f.svg);
+      rect.addEventListener('mousemove', function (ev) { showTip('<b>' + r.label + '</b><br>ρ = ' + fmt(r.value, 3), ev); });
+      rect.addEventListener('mouseleave', hideTip);
+      var vt = el('text', { x: r.value >= 0 ? xs(r.value) + 4 : xs(r.value) - 4, y: y + bh / 2 + 4, 'text-anchor': r.value >= 0 ? 'start' : 'end' }, f.svg);
+      vt.textContent = fmt(r.value, 2);
+    });
+  }
+
+  // ---------------- Ábaco (mapa de modos + isolíneas) ----------------
+  function abaco(container, o) {
+    register(container, abaco, o);
+    var nx = o.xv.length, ny = o.yv.length;
+    var f = frame(container, Object.assign(o, { height: o.height || 520 }), { l: 60, r: 20, t: 10, b: 46 });
+    var x0 = o.xv[0], x1 = o.xv[nx - 1], y0 = o.yv[0], y1 = o.yv[ny - 1];
+    var xs = function (v) { return f.m.l + (v - x0) / (x1 - x0) * f.iw; };
+    var ys = function (v) { return f.m.t + f.ih - (v - y0) / (y1 - y0) * f.ih; };
+    var inside = function (a, b) { return function (v) { return v >= a - 1e-9 && v <= b + 1e-9; }; };
+    var xt = niceTicks(x0, x1, 7).filter(inside(x0, x1)), yt = niceTicks(y0, y1, 6).filter(inside(y0, y1));
+    axes(f, xs, ys, xt, yt, o.xLabel, o.yLabel);
+    var cw = f.iw / (nx - 1), chh = f.ih / (ny - 1);
+    var clipId = 'clip' + Math.random().toString(36).slice(2);
+    var cp = el('clipPath', { id: clipId }, el('defs', {}, f.svg));
+    el('rect', { x: f.m.l, y: f.m.t, width: f.iw, height: f.ih }, cp);
+    var surf = css('--surface-1');
+    var mix = function (c1, c2, a) {
+      var h = function (c) { c = c.replace('#', ''); return [0, 2, 4].map(function (k) { return parseInt(c.substr(k, 2), 16); }); };
+      var A = h(c1), B = h(c2);
+      return 'rgb(' + A.map(function (v, k) { return Math.round(a * v + (1 - a) * B[k]); }).join(',') + ')';
+    };
+    var gmap = el('g', { 'clip-path': 'url(#' + clipId + ')' }, f.svg);
+    for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) {
+      var md = o.mode(i, j);
+      el('rect', { x: xs(o.xv[i]) - cw / 2, y: ys(o.yv[j]) - chh / 2, width: cw + 0.6, height: chh + 0.6,
+        fill: mix(col(md.color), surf, md.strong ? 0.62 : 0.2) }, gmap);
+    }
+    // marching squares sobre la rejilla para la función V y el nivel L
+    function isoSegments(V, L) {
+      var segs = [];
+      for (var j = 0; j < ny - 1; j++) for (var i = 0; i < nx - 1; i++) {
+        var a = V(i, j), b = V(i + 1, j), c = V(i + 1, j + 1), d = V(i, j + 1);
+        if (!(isFinite(a) && isFinite(b) && isFinite(c) && isFinite(d))) continue;
+        var P = [[a, b, [i, j], [i + 1, j]], [b, c, [i + 1, j], [i + 1, j + 1]], [c, d, [i + 1, j + 1], [i, j + 1]], [d, a, [i, j + 1], [i, j]]];
+        var pts = [];
+        P.forEach(function (e) {
+          if ((e[0] < L) !== (e[1] < L)) {
+            var t = (L - e[0]) / (e[1] - e[0]);
+            var gx = e[2][0] + t * (e[3][0] - e[2][0]), gy = e[2][1] + t * (e[3][1] - e[2][1]);
+            pts.push({ x: xs(x0 + gx * (x1 - x0) / (nx - 1)), y: ys(y0 + gy * (y1 - y0) / (ny - 1)) });
+          } else pts.push(null);
+        });
+        var cr = pts.filter(Boolean);
+        if (cr.length === 2) segs.push([cr[0], cr[1]]);
+        else if (cr.length === 4) {
+          var cen = (a + b + c + d) / 4;
+          if ((cen < L) === (a < L)) { segs.push([pts[0], pts[1]]); segs.push([pts[2], pts[3]]); }
+          else { segs.push([pts[0], pts[3]]); segs.push([pts[1], pts[2]]); }
+        }
+      }
+      return segs;
+    }
+    var gc = el('g', { 'clip-path': 'url(#' + clipId + ')' }, f.svg);
+    (o.levels || []).forEach(function (L) {
+      var segs = isoSegments(o.value, L);
+      if (!segs.length) return;
+      var dstr = segs.map(function (sg) { return 'M' + sg[0].x.toFixed(1) + ' ' + sg[0].y.toFixed(1) + 'L' + sg[1].x.toFixed(1) + ' ' + sg[1].y.toFixed(1); }).join('');
+      el('path', { d: dstr, fill: 'none', stroke: css('--text-primary'), 'stroke-width': L === o.mainLevel ? 2.2 : 1.2, 'stroke-linecap': 'round' }, gc);
+      var target = f.m.l + 0.8 * f.iw, best = segs[0], bd = Infinity;
+      segs.forEach(function (sg) { var mx = (sg[0].x + sg[1].x) / 2, dd = Math.abs(mx - target); if (dd < bd) { bd = dd; best = sg; } });
+      var lt = el('text', { x: (best[0].x + best[1].x) / 2, y: (best[0].y + best[1].y) / 2 + 4, 'text-anchor': 'middle', 'font-weight': 600, 'class': 'axis-title' }, f.svg);
+      lt.textContent = fmt(L, L % 1 === 0 ? 0 : 1);
+    });
+    if (o.collapse) {
+      var segsC = isoSegments(o.collapse, 1);
+      if (segsC.length) el('path', { d: segsC.map(function (sg) { return 'M' + sg[0].x.toFixed(1) + ' ' + sg[0].y.toFixed(1) + 'L' + sg[1].x.toFixed(1) + ' ' + sg[1].y.toFixed(1); }).join(''),
+        fill: 'none', stroke: css('--critical'), 'stroke-width': 2.2, 'stroke-dasharray': '6 4', 'stroke-linecap': 'butt' }, gc);
+    }
+    if (o.point && inside(x0, x1)(o.point[0]) && inside(y0, y1)(o.point[1]))
+      el('circle', { cx: xs(o.point[0]), cy: ys(o.point[1]), r: 5, fill: css('--text-primary'), stroke: css('--surface-1'), 'stroke-width': 2 }, f.svg);
+    var hl = el('rect', { width: cw, height: chh, fill: 'none', stroke: css('--text-primary'), 'stroke-width': 1.5, visibility: 'hidden' }, f.svg);
+    var hit = el('rect', { x: f.m.l, y: f.m.t, width: f.iw, height: f.ih, fill: 'transparent' }, f.svg);
+    hit.addEventListener('mousemove', function (ev) {
+      var r = f.svg.getBoundingClientRect();
+      var px = (ev.clientX - r.left) * f.W / r.width, py = (ev.clientY - r.top) * f.H / r.height;
+      var i = Math.round((px - f.m.l) / cw), j = Math.round((f.m.t + f.ih - py) / chh);
+      i = Math.max(0, Math.min(nx - 1, i)); j = Math.max(0, Math.min(ny - 1, j));
+      hl.setAttribute('x', xs(o.xv[i]) - cw / 2); hl.setAttribute('y', ys(o.yv[j]) - chh / 2); hl.setAttribute('visibility', 'visible');
+      showTip(o.tip(i, j), ev);
+    });
+    hit.addEventListener('mouseleave', function () { hl.setAttribute('visibility', 'hidden'); hideTip(); });
+  }
+
+  // ---------------- Redibujo y exportación ----------------
+  function naturalAspect(id, Wc, title) {
+    var reg = registry[id]; if (!reg) return 0.6;
+    var root = document.documentElement, div = document.createElement('div');
+    root.setAttribute('data-export', '1');
+    div.className = 'chart';
+    div.style.cssText = 'position:absolute;left:-30000px;top:0;width:' + Wc + 'px';
+    document.body.appendChild(div);
+    var a = 0.6;
+    try {
+      reg.fn(div, Object.assign({}, reg.opts, { _width: Wc, _title: title || null }));
+      var vb = div.querySelector('svg').viewBox.baseVal; a = vb.height / vb.width;
+    } finally { root.removeAttribute('data-export'); div.remove(); }
+    return a;
+  }
+  function redraw(id) { var r = registry[id], c = document.getElementById(id); if (r && c && c.offsetParent !== null) r.fn(c, r.opts); }
+  function has(id) { return !!registry[id]; }
+  function aspect(id) { var s = document.querySelector('#' + id + ' svg'); if (!s) return 0.6; var vb = s.viewBox.baseVal; return vb.height / vb.width; }
+
+  var CRC = (function () { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  // Inserta el bloque pHYs (resolución) tras IHDR
+  function withDpi(buf, dpi) {
+    var src = new Uint8Array(buf);
+    var ppm = Math.round(dpi / 0.0254), ch = new Uint8Array(21), dv = new DataView(ch.buffer);
+    dv.setUint32(0, 9); ch.set([0x70, 0x48, 0x59, 0x73], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); ch[16] = 1;
+    dv.setUint32(17, crc32(ch.subarray(4, 17)));
+    var out = new Uint8Array(src.length + 21);
+    out.set(src.subarray(0, 33)); out.set(ch, 33); out.set(src.subarray(33), 54);
+    return out;
+  }
+  function save(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // cfg: {format:'png'|'svg', widthCm, heightCm, dpi, transparent, title}
+  function exportChart(id, cfg, fileBase, done) {
+    var reg = registry[id]; if (!reg) return;
+    var Wc = cfg.widthCm / 2.54 * 96, Hc = cfg.heightCm / 2.54 * 96;
+    var root = document.documentElement;
+    root.setAttribute('data-export', '1');
+    var div = document.createElement('div');
+    div.className = 'chart';
+    div.style.cssText = 'position:absolute;left:-30000px;top:0;width:' + Wc + 'px';
+    document.body.appendChild(div);
+    var o = Object.assign({}, reg.opts, { _width: Wc, _height: Hc, _title: cfg.title ? cfg.titleText : null });
+    try { reg.fn(div, o); } catch (e) { root.removeAttribute('data-export'); div.remove(); throw e; }
+    var svg = div.querySelector('svg');
+    var ff = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+    var tp = css('--text-primary'), ts = css('--text-secondary');
+    var halo = cfg.transparent ? 'none' : '#ffffff';
+    var st = el('style', {});
+    st.textContent = 'text{font-family:' + ff + ';font-size:11px;fill:' + ts + ';paint-order:stroke;stroke:' + halo + ';stroke-width:3px;stroke-linejoin:round}' +
+      '.axis-title,.legend-text{fill:' + tp + ';font-size:12px}.chart-title{fill:' + tp + ';font-size:14px;font-weight:600;stroke:none}';
+    svg.insertBefore(st, svg.firstChild);
+    if (!cfg.transparent) svg.insertBefore(el('rect', { x: 0, y: 0, width: Wc, height: Hc, fill: '#ffffff' }), st.nextSibling);
+    root.removeAttribute('data-export');
+    if (cfg.format === 'svg') {
+      svg.setAttribute('width', cfg.widthCm + 'cm'); svg.setAttribute('height', cfg.heightCm + 'cm');
+      var str = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(svg);
+      div.remove();
+      save(new Blob([str], { type: 'image/svg+xml;charset=utf-8' }), fileBase + '.svg');
+      if (done) done();
+      return;
+    }
+    var scale = cfg.dpi / 96, pw = Math.round(Wc * scale), ph = Math.round(Hc * scale);
+    svg.setAttribute('width', Wc); svg.setAttribute('height', Hc);
+    var data = new XMLSerializer().serializeToString(svg);
+    div.remove();
+    var url = URL.createObjectURL(new Blob([data], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas'); cv.width = pw; cv.height = ph;
+      var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, pw, ph);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function (b) {
+        b.arrayBuffer().then(function (buf) {
+          save(new Blob([withDpi(buf, cfg.dpi)], { type: 'image/png' }), fileBase + '.png');
+          if (done) done();
+        });
+      }, 'image/png');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); if (done) done(new Error('No se pudo generar la imagen')); };
+    img.src = url;
+  }
+
+  // ---------------- Esquema de la viga dovelada ----------------
+  // o: {s, t, lam, st: {best, unstable, cells}, Pb, Pcol (o null), over, fsBuck, fsCol}
+  function dovela(container, o) {
+    register(container, dovela, o);
+    o.legend = [{ name: 'Arco de compresión', color: '--series-2', line: true }, { name: 'n con arco estable', color: '--series-3' }, { name: 'n sin arco estable', color: '--critical' }];
+    var f = frame(container, Object.assign(o, { height: o.height || 340 }), { l: 4, r: 4, t: 4, b: 6 });
+    var X0 = f.m.l, W = f.iw, top = f.m.t, H = f.ih;
+    var st = o.st, best = st.best, N = st.unstable, BL = st.bl;
+    var wall = Math.max(28, Math.min(52, W * 0.075)), xa = X0 + wall, xb = X0 + W - wall, xm = (xa + xb) / 2;
+    var th = 40, F = 4, maxDef = 72;
+    var yInfo = top + 14, yOver = top + 30, hOver = 28, yt = yOver + hOver + 30;
+    var yStrip = top + H - 34, yWallEnd = yt + th + maxDef + 14;
+    var collapse = !best || (o.Pcol !== null && BL >= o.Pcol), buck = BL >= o.Pb;
+    var stTxt = !best ? 'Sin arco estable' : collapse ? 'Colapso inminente' : buck ? 'Pandeo' : 'Estable';
+    var stCol = collapse ? css('--critical') : buck ? css('--series-4') : css('--good');
+    var defs = el('defs', {}, f.svg), pid = 'rk' + Math.random().toString(36).slice(2);
+    var pat = el('pattern', { id: pid, width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    el('line', { x1: 0, y1: 0, x2: 0, y2: 7, stroke: css('--text-secondary'), 'stroke-width': 0.6, opacity: 0.35 }, pat);
+    function rock(x, y, w, h) {
+      el('rect', { x: x, y: y, width: w, height: h, fill: css('--surface-1'), stroke: css('--border') }, f.svg);
+      el('rect', { x: x, y: y, width: w, height: h, fill: 'url(#' + pid + ')' }, f.svg);
+    }
+    function arrow(x1, y1, x2, y2, color, w) {
+      var a = Math.atan2(y2 - y1, x2 - x1), h = 7;
+      el('line', { x1: x1, y1: y1, x2: x2 - Math.cos(a) * h * 0.6, y2: y2 - Math.sin(a) * h * 0.6, stroke: color, 'stroke-width': w || 1.6 }, f.svg);
+      el('polygon', { points: [x2, y2, x2 - Math.cos(a) * h + Math.sin(a) * h * 0.5, y2 - Math.sin(a) * h - Math.cos(a) * h * 0.5,
+        x2 - Math.cos(a) * h - Math.sin(a) * h * 0.5, y2 - Math.sin(a) * h + Math.cos(a) * h * 0.5].join(','), fill: color }, f.svg);
+    }
+    function txt(x, y, s, cls, anchor, color) {
+      var t = el('text', { x: x, y: y, 'text-anchor': anchor || 'start' }, f.svg); if (cls) t.setAttribute('class', cls); if (color) t.style.fill = color; t.textContent = s; return t;
+    }
+    // información
+    var ti = txt(X0, yInfo, stTxt, 'axis-title', 'start', stCol); ti.setAttribute('font-weight', 600);
+    var w0 = textWidth(ti, stTxt.length * 7.5) + 14;
+    txt(X0 + w0, yInfo, 'λ = ' + fmt(o.lam, 2) + (best ? '    δ = ' + fmt((best.z0 - best.z) * 1000, 1) + ' mm    fₘ = ' + fmt(best.fm, 2) + ' MPa    n = ' + fmt(best.n, 2) : '')).style.whiteSpace = 'pre';
+    // roca: capa superior y estribos
+    if (o.over) rock(X0, yOver, W, hOver);
+    rock(X0, yOver + (o.over ? hOver : 0), wall, yWallEnd - yOver - (o.over ? hOver : 0));
+    rock(xb, yOver + (o.over ? hOver : 0), wall, yWallEnd - yOver - (o.over ? hOver : 0));
+    // carga
+    var nA = Math.max(4, Math.round((xb - xa) / 60));
+    for (var k = 0; k < nA; k++) { var ax = xa + (k + 0.5) * (xb - xa) / nA; arrow(ax, yOver + hOver + 4, ax, yt - 3, css('--text-secondary'), 1.1); }
+    // posición sin deformar
+    el('rect', { x: xa, y: yt, width: xb - xa, height: th, fill: 'none', stroke: css('--text-secondary'), 'stroke-width': 0.8, 'stroke-dasharray': '4 4' }, f.svg);
+    // deformada
+    var d = best ? best.z0 - best.z : NaN, dpRaw = best ? d / o.t * th * F : maxDef, dp = Math.min(maxDef, dpRaw);
+    var beamCol = best ? css('--series-4') : css('--critical');
+    el('polygon', { points: [xa + 3, yt, xm - 3, yt + dp, xm - 3, yt + dp + th, xa, yt + th].join(','), fill: beamCol, 'fill-opacity': 0.25, stroke: beamCol, 'stroke-width': 1 }, f.svg);
+    el('polygon', { points: [xb - 3, yt, xm + 3, yt + dp, xm + 3, yt + dp + th, xb, yt + th].join(','), fill: beamCol, 'fill-opacity': 0.25, stroke: beamCol, 'stroke-width': 1 }, f.svg);
+    if (best) {
+      var nt = best.n * th, ya = yt + th - nt / 3, yc = yt + dp + nt / 3, cy = Math.min(ya, yc) - 6, oc = css('--series-2');
+      el('path', { d: 'M' + (xa + 4) + ' ' + ya + ' Q ' + ((xa + xm) / 2) + ' ' + cy + ' ' + xm + ' ' + yc + ' Q ' + ((xm + xb) / 2) + ' ' + cy + ' ' + (xb - 4) + ' ' + ya,
+        fill: 'none', stroke: oc, 'stroke-opacity': 0.55, 'stroke-width': Math.max(2, nt * 0.45), 'stroke-linecap': 'round' }, f.svg);
+      el('polygon', { points: [xa, yt + th - nt, xa, yt + th, xa - Math.min(wall - 6, nt), yt + th].join(','), fill: oc, 'fill-opacity': 0.8 }, f.svg);
+      el('polygon', { points: [xb, yt + th - nt, xb, yt + th, xb + Math.min(wall - 6, nt), yt + th].join(','), fill: oc, 'fill-opacity': 0.8 }, f.svg);
+      el('polygon', { points: [xm - 4, yt + dp, xm + 4, yt + dp, xm, yt + dp + nt].join(','), fill: oc, 'fill-opacity': 0.8 }, f.svg);
+      arrow(X0 + 3, ya, xa - 2, ya, oc, 2); arrow(X0 + W - 3, ya, xb + 2, ya, oc, 2);
+      txt(X0 + 4, ya - 8, 'T', 'axis-title');
+      txt(X0 + W - 4, ya - 8, 'T', 'axis-title', 'end');
+      var vc = css('--series-1');
+      arrow(xa + 12, yt + th + 44, xa + 12, yt + th + 4, vc, 2); arrow(xb - 12, yt + th + 44, xb - 12, yt + th + 4, vc, 2);
+      txt(xa + 20, yt + th + 40, 'V', 'axis-title'); txt(xb - 20, yt + th + 40, 'V', 'axis-title', 'end');
+      // cota de la flecha
+      var dc = css('--text-secondary'), xd = xm + 18;
+      el('line', { x1: xd, y1: yt + th, x2: xd, y2: yt + th + dp, stroke: dc }, f.svg);
+      el('line', { x1: xd - 4, y1: yt + th, x2: xd + 4, y2: yt + th, stroke: dc }, f.svg);
+      el('line', { x1: xd - 4, y1: yt + th + dp, x2: xd + 4, y2: yt + th + dp, stroke: dc }, f.svg);
+      txt(xd + 8, yt + th + dp / 2 + 4, 'δ = ' + fmt(d * 1000, 1) + ' mm' + (dpRaw > maxDef ? ' (fuera de escala)' : ''));
+    }
+    txt(xm, yWallEnd + 14, 'Luz ' + fmt(o.s, 2) + ' m, espesor ' + fmt(o.t, 3) + ' m; escala vertical exagerada', null, 'middle');
+    // tira de los 100 valores de n
+    var cw = (xb - xa) / 100;
+    for (var i = 0; i < 100; i++) el('rect', { x: xa + i * cw, y: yStrip, width: Math.max(1, cw - 1), height: 16, rx: 1, fill: st.cells[i] ? css('--series-3') : css('--critical'), 'fill-opacity': 0.85 }, f.svg);
+    txt(xa, yStrip + 30, 'n = 0,01'); txt(xb, yStrip + 30, 'n = 1,00', null, 'end');
+    txt(xm, yStrip + 30, 'valores de n: ' + N + ' de 100 sin arco estable', null, 'middle');
+    // indicador del buckling limit B.L. = 1 − (Nmax − Nmin)
+    var yG = yStrip - 24, gw = xb - xa;
+    el('rect', { x: xa, y: yG, width: gw, height: 6, rx: 3, fill: css('--grid') }, f.svg);
+    el('rect', { x: xa, y: yG, width: Math.max(0, gw * BL / 100), height: 6, rx: 3, fill: stCol }, f.svg);
+    [[o.Pb, 'pandeo ' + fmt(o.Pb, 0) + ' %'], o.Pcol !== null ? [o.Pcol, 'colapso ' + fmt(o.Pcol, 0) + ' %'] : null].forEach(function (mk) {
+      if (!mk) return;
+      var x = xa + gw * mk[0] / 100;
+      el('line', { x1: x, x2: x, y1: yG - 5, y2: yG + 11, stroke: css('--text-primary'), 'stroke-width': 1.5 }, f.svg);
+      txt(x, yG - 9, mk[1], null, 'middle');
+    });
+    var tb = txt(xa, yG - 9, 'B.L. = ' + fmt(BL, 0) + ' %', 'axis-title'); tb.setAttribute('font-weight', 600);
+  }
+
+  // ---------------- Abanico de deformadas (Montecarlo) ----------------
+  // o: {profiles: [{d (mm), st: 'ok'|'b'|'c'}], t, nTotal, counts: {ok, b, c}, colOn}
+  function abanico(container, o) {
+    register(container, abanico, o);
+    var C3 = { ok: '--series-3', b: '--series-4', c: '--critical' };
+    var noArcN = o.profiles.filter(function (p) { return !isFinite(p.d); }).length;
+    o.legend = [{ name: 'Estable (' + o.counts.ok + ')', color: C3.ok, line: true }, { name: 'Pandeo (' + o.counts.b + ')', color: C3.b, line: true }]
+      .concat(o.colOn ? [{ name: 'Colapso inminente (' + o.counts.c + ')', color: C3.c, line: true }] : [])
+      .concat(noArcN ? [{ name: 'Sin arco estable, a trazos (' + noArcN + ')', color: '--text-secondary', line: true }] : []);
+    var f = frame(container, Object.assign(o, { height: o.height || 250 }), { l: 4, r: 4, t: 6, b: 6 });
+    var X0 = f.m.l, W = f.iw, top = f.m.t, H = f.ih;
+    var wall = Math.max(22, Math.min(40, W * 0.07)), xa = X0 + wall, xb = X0 + W - wall, xm = (xa + xb) / 2;
+    var th = 30, yt = top + 8, yb = yt + th, avail = H - th - 48;
+    var fin = o.profiles.filter(function (p) { return isFinite(p.d); });
+    var dmax = fin.reduce(function (m, p) { return Math.max(m, p.d); }, 0) || 1;
+    var sc = (avail - 12) / dmax;
+    el('rect', { x: X0, y: yt - 6, width: wall, height: avail + th + 16, fill: css('--surface-1'), stroke: css('--border') }, f.svg);
+    el('rect', { x: xb, y: yt - 6, width: wall, height: avail + th + 16, fill: css('--surface-1'), stroke: css('--border') }, f.svg);
+    el('rect', { x: xa, y: yt, width: xb - xa, height: th, fill: 'none', stroke: css('--text-secondary'), 'stroke-width': 0.8, 'stroke-dasharray': '4 4' }, f.svg);
+    var g = el('g', { fill: 'none', 'stroke-linejoin': 'round' }, f.svg);
+    ['ok', 'b', 'c'].forEach(function (k) {
+      o.profiles.forEach(function (p) {
+        if (p.st !== k) return;
+        var noArc = !isFinite(p.d), dp = noArc ? avail : p.d * sc;
+        el('polyline', { points: [xa, yb, xm, yb + dp, xb, yb].join(','), stroke: col(C3[k]), 'stroke-width': 1.2,
+          'stroke-opacity': k === 'ok' ? 0.28 : 0.5, 'stroke-dasharray': noArc ? '3 3' : null }, g);
+      });
+    });
+    if (fin.length) {
+      var mean = fin.reduce(function (a, p) { return a + p.d; }, 0) / fin.length, ym = yb + mean * sc;
+      el('line', { x1: xm - 8, x2: xm + 8, y1: ym, y2: ym, stroke: css('--text-primary'), 'stroke-width': 1.5 }, f.svg);
+      var t = el('text', { x: xm + 12, y: ym + 4 }, f.svg); t.textContent = 'flecha media ' + fmt(mean, 1) + ' mm';
+    }
+    var t2 = el('text', { x: xm, y: top + H - 6, 'text-anchor': 'middle' }, f.svg);
+    t2.textContent = o.profiles.length + ' de ' + o.nTotal + ' casos dibujados; flecha máx. ' + fmt(dmax, 1) + ' mm';
+  }
+
+  return { line: line, tornado: tornado, histogram: histogram, bars: bars, abaco: abaco, dovela: dovela, abanico: abanico,
+    redraw: redraw, has: has, aspect: aspect, naturalAspect: naturalAspect, exportChart: exportChart, fmt: fmt, css: css };
+})();
+</script>
+
+<!-- =====================================================================
+     INTERFAZ
+     ===================================================================== -->
+<script>
+(function () {
+  'use strict';
+  var M = Modelo, C = Charts, fmt = C.fmt;
+  var ALL = M.PARAMS.concat(M.CONFIG);
+  var SHORT = { s: 's', t: 't', E: 'E', gamma: 'γ', sigmaC: 'σc', alpha: 'α', phi: 'φ', gammaUp: 'γsup', hUp: 'hsup' };
+  var STORE = 'voussoir_app_v2';
+  var DIST_DEF = {
+    s: { type: 'fija', cov: 5 }, t: { type: 'normal', cov: 10 }, E: { type: 'lognormal', cov: 25 },
+    gamma: { type: 'normal', cov: 3 }, sigmaC: { type: 'lognormal', cov: 25 }, alpha: { type: 'fija', cov: 10 },
+    phi: { type: 'normal', cov: 10 }, gammaUp: { type: 'fija', cov: 5 }, hUp: { type: 'fija', cov: 20 }
+  };
+  var EXP_DEF = { format: 'png', widthCm: 16, heightCm: 10, keep: true, dpi: 300, transparent: false, title: true };
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  var state = { p: M.defaults(), dist: clone(DIST_DEF), exp: clone(EXP_DEF) };
+  var last = { sweep: null, local: null, mc: null, abaco: null };
+
+  function $(id) { return document.getElementById(id); }
+  function parseNum(s) { s = String(s == null ? '' : s).trim().replace(/\s/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); }
+  function showNum(v) { return isFinite(v) ? String(+(+v).toPrecision(6)).replace('.', ',') : ''; }
+  function num(id) { return parseNum($(id).value); }
+  function setNum(id, v) { $(id).value = showNum(v); }
+  function fmtB(v) { return v >= M.LAMBDA_MAX ? '≥ ' + M.LAMBDA_MAX : fmt(v, 2); }
+  // Decimales por magnitud: FS 2, mm 1, MPa 2, kN/m³ 2, longitudes en m 3 (luz 2), resto 2
+  var DEC_OUT = { fsBuck: 2, fsCollapse: 2, fsCrush: 2, fsSlide: 2, deflection: 1, fm: 2 };
+  var DEC_PAR = { s: 2, t: 3, E: 0, gamma: 2, sigmaC: 2, alpha: 2, phi: 2, gammaUp: 2, hUp: 3 };
+  function fmtO(key, v) { return (key === 'fsBuck' || key === 'fsCollapse') && v >= M.LAMBDA_MAX ? fmtB(v) : fmt(v, DEC_OUT[key]); }
+  function fmtPar(key, v) { return fmt(v, DEC_PAR[key] !== undefined ? DEC_PAR[key] : 2); }
+  function plain(html) { var d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
+  function defOf(k) { return ALL.filter(function (d) { return d.key === k; })[0]; }
+  function isActive(id) { return $(id).classList.contains('active'); }
+
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+  function load() { try { var s = JSON.parse(localStorage.getItem(STORE)); if (s && s.p) applyState(s); } catch (e) {} }
+  function applyState(s) {
+    ALL.forEach(function (d) { var v = (s.p || {})[d.key]; if (typeof v === (d.type === 'bool' ? 'boolean' : 'number')) state.p[d.key] = v; });
+    M.PARAMS.forEach(function (d) { if (s.dist && s.dist[d.key]) state.dist[d.key] = Object.assign({}, DIST_DEF[d.key], s.dist[d.key]); });
+    if (s.exp) state.exp = Object.assign(clone(EXP_DEF), s.exp);
+  }
+  function download(name, text, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/csv;charset=utf-8' }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function csv(rows) { return '﻿' + rows.map(function (r) { return r.map(function (v) { return typeof v === 'number' ? (isFinite(v) ? String(v).replace('.', ',') : '') : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';'); }).join('\r\n'); }
+
+  // ---------------- Pestañas ----------------
+  document.querySelectorAll('nav.tabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('nav.tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b); });
+      document.querySelectorAll('section.tab').forEach(function (s) { s.classList.toggle('active', s.id === b.dataset.tab); });
+      if (b.dataset.tab === 't-mc') buildDistTable();
+      redrawSection($(b.dataset.tab));
+    });
+  });
+  $('lnk-license').addEventListener('click', function (ev) { ev.preventDefault(); document.querySelector('nav.tabs button[data-tab="t-license"]').click(); window.scrollTo(0, 0); });
+  function redrawSection(sec) { sec.querySelectorAll('.chart').forEach(function (c) { C.redraw(c.id); }); }
+
+  // ---------------- Panel lateral ----------------
+  function buildSidebar() {
+    [['param-list', M.PARAMS, ''], ['config-list', M.CONFIG, ' cfg']].forEach(function (pair) {
+      var box = $(pair[0]); box.innerHTML = '';
+      pair[1].forEach(function (d) {
+        var row = document.createElement('div');
+        if (d.type === 'bool') {
+          row.className = 'prow-chk'; row.title = d.label;
+          row.innerHTML = '<label class="chk"><input type="checkbox" id="p-' + d.key + '"> ' + d.name + '</label>';
+          var cb = row.querySelector('input'); cb.checked = !!state.p[d.key];
+          cb.addEventListener('change', function () { state.p[d.key] = cb.checked; syncCollapseUI(); onParamsChanged(); });
+          box.appendChild(row);
+          return;
+        }
+        row.className = 'prow' + pair[2];
+        row.title = d.label + (d.unit !== '–' ? ' (' + d.unit + ')' : '');
+        row.innerHTML = '<label for="p-' + d.key + '">' + (d.sym ? '<span class="sym">' + d.sym + '</span>' : '') +
+          '<span class="nm">' + d.name + '</span></label><input class="num" id="p-' + d.key + '" inputmode="decimal" autocomplete="off" spellcheck="false">' +
+          '<span class="unit">' + (d.unit === '–' ? '' : d.unit) + '</span>';
+        var inp = row.querySelector('input');
+        inp.dataset.key = d.key; inp.value = showNum(state.p[d.key]);
+        inp.addEventListener('input', function () { state.p[d.key] = parseNum(inp.value); onParamsChanged(); });
+        inp.addEventListener('blur', function () { if (isFinite(state.p[d.key])) inp.value = showNum(state.p[d.key]); });
+        box.appendChild(row);
+      });
+    });
+  }
+  // Resultados visibles según esté activado o no el colapso inminente
+  function OUTS() { return M.OUTPUTS.filter(function (o) { return o.key !== 'fsCollapse' || state.p.collapseOn; }); }
+  function buildOutputSelects() {
+    ['lo-out', 'mc-corr-out'].forEach(function (id) {
+      var sel = $(id), cur = sel.value; sel.innerHTML = '';
+      OUTS().forEach(function (o) { var e = document.createElement('option'); e.value = o.key; e.textContent = o.label + (o.unit !== '–' ? ' (' + o.unit + ')' : ''); sel.appendChild(e); });
+      if (OUTS().some(function (o) { return o.key === cur; })) sel.value = cur;
+    });
+    var ab = $('ab-out'), opt = ab.querySelector('option[value="fsCollapse"]');
+    if (state.p.collapseOn && !opt) { var e = document.createElement('option'); e.value = 'fsCollapse'; e.textContent = 'FS colapso'; ab.insertBefore(e, ab.querySelector('option[value="fsCrush"]')); }
+    if (!state.p.collapseOn && opt) { if (ab.value === 'fsCollapse') ab.value = 'gob'; opt.remove(); }
+  }
+  function syncCollapseUI() {
+    var on = !!state.p.collapseOn, inp = $('p-collapseLimitPct');
+    if (inp) { inp.disabled = !on; inp.closest('.prow').style.opacity = on ? '' : '.5'; }
+    buildOutputSelects();
+  }
+  function markInvalid(errs) {
+    document.querySelectorAll('.side input.num').forEach(function (i) { i.classList.toggle('invalid', errs.indexOf(i.dataset.key) >= 0); });
+    if (errs.some(function (k) { return M.CONFIG.some(function (d) { return d.key === k; }); })) $('cfg-box').open = true;
+    return errs.length === 0;
+  }
+
+  var chTimer;
+  function onParamsChanged() {
+    var ok = markInvalid(M.validate(state.p));
+    refreshDet(ok); save();
+    clearTimeout(chTimer);
+    chTimer = setTimeout(function () {
+      if (!ok) return;
+      if (last.sweep) runSweep();
+      if (last.local) runLocal();
+      if (last.abaco) $('ab-stale').hidden = false;
+      if (last.mc) $('mc-stale').hidden = false;
+      if (isActive('t-mc')) buildDistTable();
+    }, 200);
+  }
+
+  function statusOf(r) {
+    if (r.collapse) return { ok: false, text: 'Colapso inminente', note: 'B.L. = ' + r.bl + ' %' };
+    if (r.status === 'pandeo') return { ok: false, text: 'Falla por pandeo', note: 'no existe arco estable' };
+    if (r.buckling) return { ok: false, text: 'Falla por pandeo', note: 'B.L. = ' + r.bl + ' %' };
+    if (r.fail) return { ok: false, text: 'No cumple', note: [r.failBuckling ? 'pandeo' : '', r.failCrush ? 'aplastamiento' : '', r.failSlide ? 'deslizamiento' : ''].filter(Boolean).join(', ') };
+    return { ok: true, text: 'Estable', note: 'cumple los FS mínimos' };
+  }
+  function mark(ok) { return '<span class="mk ' + (ok ? 'ok' : 'fail') + '" aria-label="' + (ok ? 'cumple' : 'no cumple') + '">' + (ok ? '✓' : '✕') + '</span>'; }
+
+  // ---------------- Esquema de la viga (Resultado) ----------------
+  var lamV = 1, lastDet = null;
+  function lamMax(r) {
+    var ref = state.p.collapseOn && isFinite(r.fsCollapse) ? r.fsCollapse : r.fsBuck;
+    return Math.max(2, Math.min(10, (ref < M.LAMBDA_MAX ? ref : 2) * 1.25));
+  }
+  function drawDovela() {
+    var r = lastDet; if (!r) return;
+    var p = state.p, mx = lamMax(r);
+    $('lam').max = mx.toFixed(2);
+    if (lamV > mx) lamV = mx;
+    $('lam').value = lamV;
+    $('lam-v').textContent = 'λ = ' + fmt(lamV, 2);
+    $('lam-c').hidden = !p.collapseOn;
+    $('lam-b').disabled = !(r.fsBuck > 0 && r.fsBuck < M.LAMBDA_MAX);
+    $('lam-c').disabled = !(r.fsCollapse > 0 && r.fsCollapse < M.LAMBDA_MAX);
+    C.dovela($('res-dovela'), { s: p.s, t: p.t, lam: lamV, st: M.estadoCarga(p, lamV), Pb: p.buckLimitPct,
+      Pcol: p.collapseOn ? p.collapseLimitPct : null, over: p.gammaUp > 0 && p.hUp > 0 && p.surchCoef > 0 });
+  }
+  $('lam').addEventListener('input', function () { lamV = +$('lam').value; drawDovela(); });
+  $('lam-1').addEventListener('click', function () { lamV = 1; drawDovela(); });
+  // un poco por encima del límite para que el estado lo refleje
+  $('lam-b').addEventListener('click', function () { if (lastDet) { lamV = lastDet.fsBuck * 1.0005; drawDovela(); } });
+  $('lam-c').addEventListener('click', function () { if (lastDet) { lamV = lastDet.fsCollapse * 1.0005; drawDovela(); } });
+
+  function refreshDet(ok) {
+    if (ok === false) {
+      $('side-sum').innerHTML = '<div class="sum-status"><span class="status fail">Parámetros no válidos</span></div><div class="note">Corrige los campos marcados en rojo.</div>';
+      $('det-status').innerHTML = '<span class="status fail">Parámetros no válidos</span>';
+      $('det-tiles').innerHTML = ''; $('det-detail').innerHTML = '';
+      lastDet = null; $('res-dovela').innerHTML = '<p class="note">Corrige los parámetros para ver el esquema.</p>';
+      return;
+    }
+    var p = state.p, r = M.calcular(p), st = statusOf(r), pand = r.status === 'pandeo';
+    var fs = [
+      ['FS pandeo', fmtB(r.fsBuck), !r.failBuckling, p.fsLimBuck],
+      p.collapseOn ? ['FS colapso', fmtB(r.fsCollapse), !r.collapse, 1] : null,
+      ['FS aplastamiento', pand ? '–' : fmt(r.fsCrush, 2), !r.failCrush && !pand, p.fsLimCrush],
+      ['FS deslizamiento', pand ? '–' : fmt(r.fsSlide, 2), !r.failSlide && !pand, p.fsLimSlide]
+    ].filter(Boolean);
+    $('side-sum').innerHTML = '<div class="sum-status"><span class="status ' + (st.ok ? 'ok' : 'fail') + '">' + st.text + '</span> <span class="note">' + st.note + '</span></div>' +
+      '<table class="sum">' + fs.map(function (f) { return '<tr title="Mínimo admisible ' + fmt(f[3], 2) + '"><td>' + f[0] + '</td><td class="num">' + f[1] + '</td><td class="mk">' + mark(f[2]) + '</td></tr>'; }).join('') +
+      '<tr><td>Flecha</td><td class="num">' + (pand ? '–' : fmt(r.deflection, 1) + ' mm') + '</td><td></td></tr></table>';
+    $('det-status').innerHTML = '<span class="status ' + (st.ok ? 'ok' : 'fail') + '">' + st.text + '</span> <span class="note">' + st.note + '</span>';
+    var tiles = fs.map(function (f) { return [f[0], f[1], mark(f[2]) + ' mínimo ' + fmt(f[3], 2)]; }).concat([
+      ['Flecha', pand ? '–' : fmt(r.deflection, 1), 'mm'],
+      ['Tensión máxima f<sub>m</sub>', pand ? '–' : fmt(r.fm, 2), 'MPa']
+    ]);
+    $('det-tiles').innerHTML = tiles.map(function (t) { return '<div class="tile"><div class="lbl">' + t[0] + '</div><div class="val">' + t[1] + '</div><div class="sub">' + t[2] + '</div></div>'; }).join('');
+    var det = [
+      ['Carga efectiva γ<sub>e</sub>', fmt(r.gammaE * 1000, 2) + ' kN/m³'],
+      ['n, espesor relativo de la zona comprimida', fmt(r.n, 2)],
+      ['Brazo inicial z₀', isFinite(r.z0) ? fmt(r.z0, 3) + ' m' : '–'],
+      ['Brazo final z', isFinite(r.z) ? fmt(r.z, 3) + ' m' : '–'],
+      ['Tensión media f<sub>av</sub>', isFinite(r.fav) ? fmt(r.fav, 2) + ' MPa' : '–'],
+      ['Acortamiento elástico ΔL', isFinite(r.dl) ? fmt(r.dl * 1000, 1) + ' mm' : '–'],
+      ['Buckling limit B.L. = 1 − (N<sub>max</sub> − N<sub>min</sub>)', r.bl + ' %'],
+      ['Valores de n sin arco estable', r.unstable + ' de 100'],
+      [p.collapseOn ? 'Límites de pandeo / colapso' : 'Límite de pandeo', fmt(p.buckLimitPct, 0) + ' %' + (p.collapseOn ? ' / ' + fmt(p.collapseLimitPct, 0) + ' %' : '')],
+      ['Flecha / espesor', pand ? '–' : fmt(r.deflection / 1000 / p.t * 100, 1) + ' %'],
+      ['Carga crítica de pandeo λ<sub>crit</sub>·γ<sub>e</sub>', r.fsBuck >= M.LAMBDA_MAX ? '–' : fmt(r.fsBuck * r.gammaE * 1000, 2) + ' kN/m³']
+    ];
+    $('det-detail').innerHTML = det.map(function (d) { return '<div><span>' + d[0] + '</span><span>' + d[1] + '</span></div>'; }).join('');
+    lastDet = r; drawDovela();
+  }
+
+  $('btn-reset').addEventListener('click', function () {
+    state.p = M.defaults(); state.dist = clone(DIST_DEF);
+    buildSidebar(); syncCollapseUI(); buildDistTable(); onParamsChanged(); syncSweepRange(); abacoRange();
+  });
+  $('btn-save').addEventListener('click', function () { download('voussoir_config.json', JSON.stringify({ p: state.p, dist: state.dist }, null, 2), 'application/json'); });
+  $('btn-load').addEventListener('click', function () { $('file-load').click(); });
+  $('file-load').addEventListener('change', function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    f.text().then(function (txt) {
+      try { applyState(JSON.parse(txt)); buildSidebar(); syncCollapseUI(); buildDistTable(); onParamsChanged(); syncSweepRange(); abacoRange(); }
+      catch (e) { alert('El archivo no contiene una configuración válida.'); }
+    });
+    ev.target.value = '';
+  });
+
+  // ---------------- Barrido ----------------
+  M.PARAMS.forEach(function (d) { var o = document.createElement('option'); o.value = d.key; o.textContent = plain(d.sym) + ', ' + d.name.toLowerCase() + ' (' + d.unit + ')'; $('sw-param').appendChild(o); });
+  $('sw-param').value = 't';
+  function syncSweepRange() {
+    var k = $('sw-param').value, v = state.p[k];
+    setNum('sw-min', k === 't' ? v : v * 0.5); setNum('sw-max', v * 1.5);
+    if (v === 0) { setNum('sw-min', 0); setNum('sw-max', k === 'alpha' ? 45 : 1); }
+  }
+  $('sw-param').addEventListener('change', syncSweepRange);
+  function runSweep() {
+    if (!markInvalid(M.validate(state.p))) return;
+    var k = $('sw-param').value, a = num('sw-min'), b = num('sw-max'), n = Math.min(500, Math.max(3, Math.round(num('sw-n')) || 50));
+    var def = defOf(k);
+    if (!(isFinite(a) && isFinite(b) && a < b) || (def.positive && a <= 0)) { $('sw-chart-fs').innerHTML = '<p class="note">Rango no válido: «Desde» debe ser menor que «Hasta»' + (def.positive ? ' y mayor que 0' : '') + '.</p>'; return; }
+    var res = M.barrido(state.p, k, a, b, n);
+    last.sweep = { key: k, def: def, res: res };
+    var xl = SHORT[k] + ' (' + def.unit + ')';
+    var xTip = function (v) { return fmtPar(k, v); };
+    C.line($('sw-chart-fs'), { xLabel: xl, yLabel: 'FS', vLine: state.p[k], xTip: xTip,
+      series: [
+        { name: 'FS pandeo', color: '--series-3', fmtV: fmtB, pts: res.map(function (q) { return [q.x, q.r.fsBuck]; }) },
+        state.p.collapseOn ? { name: 'FS colapso', color: '--series-4', fmtV: fmtB, pts: res.map(function (q) { return [q.x, q.r.fsCollapse]; }) } : null,
+        { name: 'FS aplastamiento', color: '--series-1', dec: 2, pts: res.map(function (q) { return [q.x, q.r.status === 'pandeo' ? NaN : q.r.fsCrush]; }) },
+        { name: 'FS deslizamiento', color: '--series-2', dec: 2, pts: res.map(function (q) { return [q.x, q.r.status === 'pandeo' ? NaN : q.r.fsSlide]; }) }
+      ].filter(Boolean),
+      hLines: [{ y: Math.min(state.p.fsLimBuck, state.p.fsLimCrush, state.p.fsLimSlide), label: 'FS mínimo' }] });
+    C.line($('sw-chart-def'), { xLabel: xl, yLabel: 'Flecha (mm)', vLine: state.p[k], xTip: xTip,
+      series: [{ name: 'Flecha', color: '--series-1', dec: 1, pts: res.map(function (q) { return [q.x, q.r.deflection]; }) }] });
+    $('sw-csv').disabled = false;
+  }
+  $('sw-run').addEventListener('click', runSweep);
+  $('sw-csv').addEventListener('click', function () {
+    var s = last.sweep; if (!s) return;
+    var rows = [[s.key + ' (' + s.def.unit + ')', 'estado', 'n', 'fm (MPa)', 'fav (MPa)', 'z0 (m)', 'z (m)', 'FS pandeo', 'FS colapso', 'FS aplastamiento', 'FS deslizamiento', 'flecha (mm)', 'B.L. (%)', 'n sin arco estable']];
+    s.res.forEach(function (q) { var r = q.r; rows.push([q.x, r.status, r.n, r.fm, r.fav, r.z0, r.z, r.fsBuck, r.fsCollapse, r.fsCrush, r.fsSlide, r.deflection, r.bl, r.unstable]); });
+    download('barrido_' + s.key + '.csv', csv(rows));
+  });
+
+  // ---------------- Ábaco luz–espesor ----------------
+  var MODE = { b: { name: 'Pandeo', v: '--series-3' }, c: { name: 'Aplastamiento', v: '--series-1' }, s: { name: 'Deslizamiento', v: '--series-2' } };
+  function gobierno(r) {
+    if (r.status === 'pandeo') return { mode: 'b', fs: r.fsBuck };
+    var c = [['b', r.fsBuck], ['c', r.fsCrush], ['s', r.fsSlide]].sort(function (a, b) { return a[1] - b[1]; })[0];
+    return { mode: c[0], fs: c[1] };
+  }
+  function abacoRange() {
+    var p = state.p;
+    setNum('ab-s0', +(p.s * 0.5).toPrecision(3)); setNum('ab-s1', +(p.s * 1.5).toPrecision(3));
+    setNum('ab-t0', +(p.t * 0.5).toPrecision(3)); setNum('ab-t1', +(p.t * 2).toPrecision(3));
+  }
+  $('ab-reset').addEventListener('click', abacoRange);
+  var abRunning = false;
+  $('ab-run').addEventListener('click', function () {
+    if (abRunning) return;
+    if (!markInvalid(M.validate(state.p))) return;
+    var s0 = num('ab-s0'), s1 = num('ab-s1'), t0 = num('ab-t0'), t1 = num('ab-t1');
+    if (!(s0 > 0 && t0 > 0 && s1 > s0 && t1 > t0)) { $('ab-chart').innerHTML = '<p class="note">Rangos no válidos: valores mayores que 0 y «desde» menor que «hasta».</p>'; return; }
+    var n = parseInt($('ab-res').value, 10), p = Object.assign({}, state.p);
+    var sv = [], tv = [], R = [];
+    for (var k = 0; k < n; k++) { sv.push(s0 + (s1 - s0) * k / (n - 1)); tv.push(t0 + (t1 - t0) * k / (n - 1)); }
+    var j = 0; abRunning = true; $('ab-prog').hidden = false; $('ab-run').disabled = true;
+    (function row() {
+      var end = Math.min(n, j + 4);
+      for (; j < end; j++) {
+        var rr = [];
+        for (var i = 0; i < n; i++) rr.push(M.calcular(Object.assign({}, p, { s: sv[i], t: tv[j] })));
+        R.push(rr);
+      }
+      $('ab-prog').value = j / n;
+      if (j < n) { setTimeout(row, 0); return; }
+      abRunning = false; $('ab-prog').hidden = true; $('ab-run').disabled = false; $('ab-stale').hidden = true;
+      last.abaco = { p: p, sv: sv, tv: tv, R: R };
+      drawAbaco(); $('ab-csv').disabled = false;
+    })();
+  });
+  function parseLevels() { return $('ab-lev').value.split(';').map(parseNum).filter(function (x) { return isFinite(x); }); }
+  function abValue(r, out) {
+    if (out === 'gob') return gobierno(r).fs;
+    if (out === 'fsBuck') return r.fsBuck;
+    if (out === 'fsCollapse') return r.fsCollapse;
+    return r.status === 'pandeo' ? NaN : r[out];
+  }
+  function drawAbaco() {
+    var A = last.abaco; if (!A) return;
+    var out = $('ab-out').value, p = A.p;
+    C.abaco($('ab-chart'), {
+      xv: A.sv, yv: A.tv, xLabel: 'Luz s (m)', yLabel: 'Espesor t (m)',
+      legend: ['b', 'c', 's'].map(function (k) { return { name: MODE[k].name, color: MODE[k].v }; })
+        .concat(p.collapseOn ? [{ name: 'Límite de colapso inminente', color: '--critical', line: true }] : []),
+      collapse: p.collapseOn ? function (i, j) { return A.R[j][i].fsCollapse; } : null,
+      levels: parseLevels(), mainLevel: out === 'deflection' ? NaN : 1, point: [p.s, p.t],
+      mode: function (i, j) { var r = A.R[j][i]; return { color: MODE[gobierno(r).mode].v, strong: r.fail }; },
+      value: function (i, j) { return abValue(A.R[j][i], out); },
+      tip: function (i, j) {
+        var r = A.R[j][i], g = gobierno(r), pd = r.status === 'pandeo';
+        return '<b>s = ' + fmt(A.sv[i], 2) + ' m, t = ' + fmt(A.tv[j], 3) + ' m</b>' +
+          '<br>FS pandeo: ' + fmtB(r.fsBuck) + (p.collapseOn ? '<br>FS colapso: ' + fmtB(r.fsCollapse) : '') +
+          '<br>FS aplastamiento: ' + (pd ? '–' : fmt(r.fsCrush, 2)) +
+          '<br>FS deslizamiento: ' + (pd ? '–' : fmt(r.fsSlide, 2)) +
+          '<br>Flecha: ' + (pd ? '–' : fmt(r.deflection, 1) + ' mm') +
+          '<br>Gobierna: ' + MODE[g.mode].name + ', ' + (r.fail ? 'no cumple' : 'cumple') + (r.collapse ? '<br><b>Colapso inminente</b>' : '');
+      }
+    });
+    $('ab-note').textContent = 'Calculado con límite de pandeo B.L. = ' + fmt(p.buckLimitPct, 0) + ' %' + (p.collapseOn ? ', línea discontinua de colapso inminente en el ' + fmt(p.collapseLimitPct, 0) + ' %' : '') + ', FS mínimos de ' + fmt(p.fsLimBuck, 2) + ' (pandeo), ' + fmt(p.fsLimCrush, 2) + ' (aplastamiento) y ' + fmt(p.fsLimSlide, 2) + ' (deslizamiento), y el resto de parámetros en los valores del momento del cálculo.';
+  }
+  $('ab-out').addEventListener('change', function () { $('ab-lev').value = $('ab-out').value === 'deflection' ? '10; 20; 50; 100' : '1; 1,5; 2; 3; 5'; drawAbaco(); });
+  $('ab-lev').addEventListener('change', drawAbaco);
+  $('ab-csv').addEventListener('click', function () {
+    var A = last.abaco; if (!A) return;
+    var rows = [['s (m)', 't (m)', 'estado', 'FS pandeo', 'FS colapso', 'FS aplastamiento', 'FS deslizamiento', 'flecha (mm)', 'fm (MPa)', 'modo gobernante', 'cumple FS mínimos']];
+    A.R.forEach(function (rr, j) { rr.forEach(function (r, i) { rows.push([A.sv[i], A.tv[j], r.status, r.fsBuck, r.fsCollapse, r.fsCrush, r.fsSlide, r.deflection, r.fm, MODE[gobierno(r).mode].name, r.fail ? 'no' : 'sí']); }); });
+    download('abaco_luz_espesor.csv', csv(rows));
+  });
+
+  // ---------------- Sensibilidad local ----------------
+
+  function runLocal() {
+    if (!markInvalid(M.validate(state.p))) return;
+    var pct = num('lo-pct');
+    if (!(pct > 0 && pct < 100)) { $('lo-tornado').innerHTML = '<p class="note">Δ debe estar entre 0 y 100 %.</p>'; return; }
+    var out = $('lo-out').value, od = M.OUTPUTS.filter(function (o) { return o.key === out; })[0];
+    var sl = M.sensibilidadLocal(state.p, pct);
+    last.local = { pct: pct, sl: sl };
+    var y0 = sl.base[out];
+    var rows = sl.rows.map(function (r) { var d = defOf(r.key); return { key: r.key, label: r.label, short: SHORT[r.key] + ', ' + d.name.toLowerCase(), lo: r.lo[out], hi: r.hi[out] }; });
+    rows.forEach(function (r) { r.range = (isFinite(r.hi) && isFinite(r.lo)) ? Math.abs(r.hi - r.lo) : -1; });
+    rows.sort(function (a, b) { return b.range - a.range; });
+    if (!isFinite(y0)) {
+      $('lo-tornado').innerHTML = '<p class="note">En el caso base no existe arco estable, así que este resultado no está definido. Elige un FS o cambia los parámetros.</p>';
+      $('lo-spider').innerHTML = '';
+    } else {
+      var unit = od.unit !== '–' ? ' (' + od.unit + ')' : '';
+      C.tornado($('lo-tornado'), { rows: rows, base: y0, dec: DEC_OUT[out], xLabel: od.label + unit, loName: '−' + fmt(pct, 0) + ' %', hiName: '+' + fmt(pct, 0) + ' %' });
+      var top = rows.filter(function (r) { return r.range > 0; }).slice(0, 5);
+      var colors = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5'];
+      C.line($('lo-spider'), { xLabel: 'Variación del parámetro (%)', yLabel: od.label + unit, xFmt: function (v) { return (v > 0 ? '+' : '') + fmt(v, 0); },
+        series: top.map(function (r, i) {
+          return { name: SHORT[r.key], color: colors[i], dec: DEC_OUT[out], pts: M.spider(state.p, r.key, pct, 10).map(function (q) { return [q.pct, q.r[out]]; }) };
+        }) });
+    }
+    var th = '<tr><th rowspan="2">Parámetro</th><th class="num" rowspan="2">Valor base</th>' + OUTS().map(function (o) { return '<th class="num" colspan="3" style="text-align:center">' + o.label + '</th>'; }).join('') + '</tr><tr>' +
+      OUTS().map(function () { return '<th class="num">−Δ</th><th class="num">+Δ</th><th class="num">Elast.</th>'; }).join('') + '</tr>';
+    $('lo-table').querySelector('thead').innerHTML = th;
+    $('lo-table').querySelector('tbody').innerHTML = '<tr><td><i>Caso base</i></td><td></td>' + OUTS().map(function (o) { return '<td class="base" colspan="3">' + fmtO(o.key, sl.base[o.key]) + '</td>'; }).join('') + '</tr>' +
+      sl.rows.map(function (r) {
+        var d = defOf(r.key);
+        return '<tr><td title="' + r.label + '"><span class="sym" style="font-size:15px">' + d.sym + '</span> ' + d.name + '</td><td class="num">' + fmtPar(r.key, r.x) + '</td>' + OUTS().map(function (o) {
+          return '<td class="num">' + fmtO(o.key, r.lo[o.key]) + '</td><td class="num">' + fmtO(o.key, r.hi[o.key]) + '</td><td class="num">' + fmt(r.elasticity[o.key], 2) + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+    $('lo-csv').disabled = false;
+  }
+  $('lo-run').addEventListener('click', runLocal);
+  $('lo-out').addEventListener('change', function () { if (last.local) runLocal(); });
+  $('lo-csv').addEventListener('click', function () {
+    var L = last.local; if (!L) return;
+    var head = ['parámetro', 'valor base'];
+    OUTS().forEach(function (o) { head.push(o.label + ' -' + L.pct + '%', o.label + ' +' + L.pct + '%', 'elasticidad ' + o.label); });
+    var rows = [head];
+    L.sl.rows.forEach(function (r) { var row = [r.key, r.x]; OUTS().forEach(function (o) { row.push(r.lo[o.key], r.hi[o.key], r.elasticity[o.key]); }); rows.push(row); });
+    download('sensibilidad_local.csv', csv(rows));
+  });
+
+  // ---------------- Montecarlo ----------------
+  var DTYPES = [['fija', 'Fija'], ['normal', 'Normal'], ['lognormal', 'Lognormal'], ['uniforme', 'Uniforme'], ['triangular', 'Triangular']];
+  function toDist(ds) { return { type: ds.type, cov: ds.cov / 100, min: ds.min, max: ds.max }; }
+  function buildDistTable() {
+    var tb = $('mc-dist').querySelector('tbody'); tb.innerHTML = '';
+    M.PARAMS.forEach(function (d) {
+      var ds = state.dist[d.key], v = state.p[d.key];
+      if (ds.min === undefined) ds.min = +(v * 0.8).toPrecision(4);
+      if (ds.max === undefined) ds.max = +(v * 1.2).toPrecision(4);
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td title="' + d.label + '"><span class="sym" style="font-size:15px">' + d.sym + '</span> ' + d.name + '</td>' +
+        '<td class="num">' + fmtPar(d.key, v) + ' <span class="unit">' + d.unit + '</span></td>' +
+        '<td><select class="w-m">' + DTYPES.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('') + '</select></td><td class="dp"></td>';
+      var sel = tr.querySelector('select'), cell = tr.querySelector('.dp');
+      sel.value = ds.type;
+      function check() {
+        var err = M.validarDist(v, toDist(ds));
+        cell.querySelectorAll('input').forEach(function (i) { i.classList.toggle('invalid', !!err); });
+        cell.title = err || '';
+      }
+      function fields() {
+        var t = ds.type, html;
+        if (t === 'normal' || t === 'lognormal') html = '<label class="unit">CoV <input class="num w-xs" data-f="cov" inputmode="decimal"> %</label>';
+        else if (t === 'uniforme' || t === 'triangular') html = '<label class="unit">mín <input class="num w-s" data-f="min" inputmode="decimal"></label> <label class="unit" style="margin-left:8px">máx <input class="num w-s" data-f="max" inputmode="decimal"></label> <span class="unit">' + d.unit + '</span>';
+        else html = '<span class="note">valor fijo</span>';
+        cell.innerHTML = html;
+        cell.querySelectorAll('input').forEach(function (i) {
+          i.value = showNum(ds[i.dataset.f]);
+          i.addEventListener('input', function () { ds[i.dataset.f] = parseNum(i.value); check(); save(); });
+        });
+        check();
+      }
+      sel.addEventListener('change', function () { ds.type = sel.value; fields(); save(); });
+      fields();
+      tb.appendChild(tr);
+    });
+  }
+
+  var running = false;
+  $('mc-run').addEventListener('click', function () {
+    if (running) { running = false; return; }
+    if (!markInvalid(M.validate(state.p))) { alert('Hay parámetros no válidos en el panel lateral.'); return; }
+    var dists = {}, bad = [];
+    M.PARAMS.forEach(function (d) { dists[d.key] = toDist(state.dist[d.key]); var e = M.validarDist(state.p[d.key], dists[d.key]); if (e) bad.push(plain(d.sym) + ' (' + d.name + '): ' + e); });
+    if (bad.length) { alert('Distribuciones no válidas:\n' + bad.join('\n')); return; }
+    var N = Math.min(200000, Math.max(100, Math.round(num('mc-n')) || 10000));
+    var g = M.rng(Math.round(num('mc-seed')) || 1);
+    var varKeys = M.PARAMS.filter(function (d) { return dists[d.key].type !== 'fija'; }).map(function (d) { return d.key; });
+    var X = {}; varKeys.forEach(function (k) { X[k] = new Float64Array(N); });
+    var Y = { fsBuck: new Float64Array(N), fsCollapse: new Float64Array(N), fsCrush: new Float64Array(N), fsSlide: new Float64Array(N), deflection: new Float64Array(N), fm: new Float64Array(N) };
+    var cnt = { b: 0, col: 0, c: 0, s: 0, any: 0 }, i = 0, p = Object.assign({}, state.p);
+    running = true; $('mc-run').textContent = 'Detener'; $('mc-prog').hidden = false; $('mc-csv').disabled = true;
+    function chunk() {
+      var end = Math.min(N, i + 500);
+      for (; i < end && running; i++) {
+        var q = M.muestraParametros(p, dists, g), r = M.calcular(q);
+        varKeys.forEach(function (k) { X[k][i] = q[k]; });
+        Y.fsBuck[i] = r.fsBuck; Y.fsCollapse[i] = r.fsCollapse; if (r.collapse) cnt.col++; Y.fsCrush[i] = r.fsCrush; Y.fsSlide[i] = r.fsSlide; Y.deflection[i] = r.deflection; Y.fm[i] = r.fm;
+        if (r.failBuckling) cnt.b++; if (r.failCrush) cnt.c++; if (r.failSlide) cnt.s++; if (r.fail) cnt.any++;
+      }
+      $('mc-prog').value = i / N;
+      if (i < N && running) { setTimeout(chunk, 0); return; }
+      var done = i;
+      running = false; $('mc-run').textContent = 'Ejecutar'; $('mc-prog').hidden = true; $('mc-stale').hidden = true;
+      if (done < 2) return;
+      varKeys.forEach(function (k) { X[k] = X[k].subarray(0, done); });
+      Object.keys(Y).forEach(function (k) { Y[k] = Y[k].subarray(0, done); });
+      last.mc = { N: done, X: X, Y: Y, cnt: cnt, varKeys: varKeys, lim: { b: p.fsLimBuck, c: p.fsLimCrush, s: p.fsLimSlide }, col: p.collapseOn ? p.collapseLimitPct : null };
+      showMC();
+    }
+    chunk();
+  });
+  function fmtP(p) { return !isFinite(p) ? '–' : (p === 0 ? '0' : p < 1e-3 ? p.toExponential(2).replace('.', ',') : fmt(p, 4)); }
+  function showMC() {
+    var R = last.mc, N = R.N;
+    $('mc-results').hidden = false;
+    var modes = [
+      ['Pandeo (<i>snap-through</i>)', 'FS < ' + fmt(R.lim.b, 2), R.cnt.b],
+      R.col !== null ? ['Colapso inminente', 'B.L. ≥ ' + fmt(R.col, 0) + ' %', R.cnt.col] : null,
+      ['Aplastamiento', 'FS < ' + fmt(R.lim.c, 2), R.cnt.c],
+      ['Deslizamiento en estribos', 'FS < ' + fmt(R.lim.s, 2), R.cnt.s],
+      ['<b>Cualquier modo</b>', 'algún FS < mínimo', R.cnt.any]
+    ].filter(Boolean);
+    $('mc-pf').querySelector('tbody').innerHTML = modes.map(function (m) {
+      var pf = m[2] / N, ci = M.wilson(m[2], N), beta = -M.invNorm(pf);
+      return '<tr><td>' + m[0] + '</td><td class="note">' + m[1] + '</td><td class="num">' + m[2] + ' / ' + N + '</td><td class="num">' + fmtP(pf) + '</td><td class="num">' + fmtP(ci[0]) + ' – ' + fmtP(ci[1]) + '</td><td class="num">' + (m[2] === 0 ? '&gt; ' + fmt(-M.invNorm(ci[1]), 2) : fmt(beta, 2)) + '</td></tr>';
+    }).join('');
+    var ok = function (arr) { return Array.prototype.filter.call(arr, function (v, i) { return isFinite(R.Y.fm[i]); }); };
+    C.histogram($('mc-h-buck'), { dec: 2, values: Array.from(R.Y.fsBuck), color: '--series-3', xLabel: 'FS pandeo', vLine: R.lim.b });
+    $('fig-h-col').hidden = R.col === null;
+    if (R.col !== null) C.histogram($('mc-h-col'), { dec: 2, values: Array.from(R.Y.fsCollapse), color: '--series-4', xLabel: 'FS colapso', vLine: 1 });
+    C.histogram($('mc-h-crush'), { dec: 2, values: ok(R.Y.fsCrush), color: '--series-1', xLabel: 'FS aplastamiento', vLine: R.lim.c });
+    C.histogram($('mc-h-slide'), { dec: 2, values: ok(R.Y.fsSlide), color: '--series-2', xLabel: 'FS deslizamiento', vLine: R.lim.s });
+    $('mc-stats').querySelector('thead').innerHTML = '<tr><th>Resultado</th><th class="num">n</th><th class="num">Media</th><th class="num">Desv. típ.</th><th class="num">Mín</th><th class="num">P5</th><th class="num">P50</th><th class="num">P95</th><th class="num">Máx</th></tr>';
+    $('mc-stats').querySelector('tbody').innerHTML = OUTS().map(function (o) {
+      if (o.key === 'fsCollapse' && R.col === null) return '';
+      var d = M.descriptivos(o.key === 'fsBuck' || o.key === 'fsCollapse' ? Array.from(R.Y[o.key]) : ok(R.Y[o.key]));
+      if (!d) return '<tr><td>' + o.label + '</td><td colspan="8" class="note">ningún caso con arco estable</td></tr>';
+      return '<tr><td>' + o.label + (o.unit !== '–' ? ' <span class="unit">(' + o.unit + ')</span>' : '') + '</td>' + [d.n, d.mean, d.sd, d.min, d.p05, d.p50, d.p95, d.max].map(function (v, i) { return '<td class="num">' + (i === 0 ? v : fmtO(o.key, v)) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    showCorr();
+    drawFan();
+    $('mc-csv').disabled = false;
+  }
+  function drawFan() {
+    var R = last.mc; if (!R) return;
+    var colOn = R.col !== null, counts = { ok: 0, b: 0, c: 0 }, prof = [];
+    for (var i = 0; i < R.N; i++) {
+      var stt = colOn && R.Y.fsCollapse[i] < 1 ? 'c' : R.Y.fsBuck[i] < 1 ? 'b' : 'ok';
+      counts[stt]++;
+      if (i < 200) prof.push({ d: R.Y.deflection[i], st: stt });
+    }
+    C.abanico($('mc-fan'), { profiles: prof, nTotal: R.N, counts: counts, colOn: colOn });
+  }
+  function showCorr() {
+    var R = last.mc; if (!R) return;
+    var out = $('mc-corr-out').value;
+    if (!R.varKeys.length) { $('mc-corr').innerHTML = '<p class="note">Todas las distribuciones son fijas.</p>'; return; }
+    var idx = [];
+    for (var i = 0; i < R.N; i++) if (isFinite(R.Y[out][i])) idx.push(i);
+    var y = idx.map(function (i) { return R.Y[out][i]; });
+    var rows = R.varKeys.map(function (k) {
+      var d = defOf(k);
+      return { label: d.label, short: SHORT[k] + ', ' + d.name.toLowerCase(), value: idx.length > 2 ? M.spearman(idx.map(function (i) { return R.X[k][i]; }), y) : NaN };
+    }).sort(function (a, b) { return Math.abs(b.value) - Math.abs(a.value); });
+    C.bars($('mc-corr'), { rows: rows, color: '--series-1', xLabel: 'ρ de Spearman con ' + M.OUTPUTS.filter(function (o) { return o.key === out; })[0].label });
+  }
+  $('mc-corr-out').addEventListener('change', showCorr);
+  $('mc-csv').addEventListener('click', function () {
+    var R = last.mc; if (!R) return;
+    var rows = [R.varKeys.concat(['FS pandeo', 'FS colapso', 'FS aplastamiento', 'FS deslizamiento', 'flecha (mm)', 'fm (MPa)'])];
+    for (var i = 0; i < R.N; i++) rows.push(R.varKeys.map(function (k) { return R.X[k][i]; }).concat([R.Y.fsBuck[i], R.Y.fsCollapse[i], R.Y.fsCrush[i], R.Y.fsSlide[i], R.Y.deflection[i], R.Y.fm[i]]));
+    download('montecarlo_muestras.csv', csv(rows));
+  });
+
+  // ---------------- Exportación de gráficos ----------------
+  var exp = { id: null, aspect: 0.6, title: '' };
+  function slug(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
+  function radio(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : null; }
+  function setRadio(name, v) { document.querySelectorAll('input[name="' + name + '"]').forEach(function (r) { r.checked = r.value === v; }); }
+  function readExp() {
+    var e = state.exp;
+    e.format = radio('exp-fmt'); e.widthCm = num('exp-w'); e.keep = $('exp-keep').checked;
+    e.heightCm = e.keep ? +(e.widthCm * exp.aspect).toFixed(2) : num('exp-h');
+    e.dpi = parseInt($('exp-dpi').value, 10); e.transparent = radio('exp-bg') === 'none'; e.title = $('exp-title').checked;
+    return e;
+  }
+  // proporción natural del gráfico dibujado al ancho de exportación (incluye título si se pide)
+  function curAspect() {
+    var w = num('exp-w');
+    if (!(w >= 2 && w <= 100)) return exp.aspect;
+    return C.naturalAspect(exp.id, w / 2.54 * 96, $('exp-title').checked ? exp.title : null);
+  }
+  function updateExp() {
+    if ($('exp-keep').checked) exp.aspect = curAspect();
+    var e = readExp();
+    if (e.keep) setNum('exp-h', e.heightCm);
+    $('exp-h').disabled = e.keep; $('exp-dpi').disabled = e.format === 'svg';
+    var ok = e.widthCm >= 2 && e.widthCm <= 100 && e.heightCm >= 2 && e.heightCm <= 100;
+    $('exp-w').classList.toggle('invalid', !(e.widthCm >= 2 && e.widthCm <= 100));
+    $('exp-h').classList.toggle('invalid', !(e.heightCm >= 2 && e.heightCm <= 100));
+    $('exp-go').disabled = !ok;
+    if (!ok) { $('exp-info').textContent = 'Ancho y alto deben estar entre 2 y 100 cm.'; return; }
+    if (e.format === 'svg') $('exp-info').textContent = 'SVG vectorial de ' + fmt(e.widthCm, 1) + ' × ' + fmt(e.heightCm, 1) + ' cm';
+    else {
+      var pw = Math.round(e.widthCm / 2.54 * e.dpi), ph = Math.round(e.heightCm / 2.54 * e.dpi);
+      $('exp-info').textContent = 'PNG de ' + pw.toLocaleString('es-ES') + ' × ' + ph.toLocaleString('es-ES') + ' px a ' + e.dpi + ' ppp (' + fmt(e.widthCm, 1) + ' × ' + fmt(e.heightCm, 1) + ' cm)';
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.btn-dl'); if (!b || b.disabled) return;
+    var id = b.dataset.chart; if (!C.has(id)) return;
+    exp.id = id; exp.aspect = C.aspect(id);
+    exp.title = b.closest('figure').querySelector('h3').textContent;
+    var e = state.exp;
+    $('exp-name').textContent = exp.title;
+    setRadio('exp-fmt', e.format); setNum('exp-w', e.widthCm); setNum('exp-h', e.keep ? e.widthCm * exp.aspect : e.heightCm);
+    $('exp-keep').checked = e.keep; $('exp-dpi').value = String(e.dpi); setRadio('exp-bg', e.transparent ? 'none' : 'white'); $('exp-title').checked = e.title;
+    updateExp();
+    $('dlg-export').showModal();
+  });
+  $('exp-form').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); if (!$('exp-go').disabled) $('dlg-export').close('ok'); }
+  });
+  $('exp-form').addEventListener('input', updateExp);
+  $('exp-form').addEventListener('change', updateExp);
+  $('dlg-export').addEventListener('close', function () {
+    if ($('dlg-export').returnValue !== 'ok') return;
+    var e = readExp(); save();
+    C.exportChart(exp.id, { format: e.format, widthCm: e.widthCm, heightCm: e.heightCm, dpi: e.dpi, transparent: e.transparent, title: e.title, titleText: exp.title },
+      slug(exp.title), function (err) { if (err) alert(err.message); });
+  });
+
+  // ---------------- Inicio ----------------
+  load();
+  buildSidebar();
+  syncCollapseUI();
+  onParamsChanged();
+  syncSweepRange();
+  abacoRange();
+  var rt, lastW = window.innerWidth;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { if (window.innerWidth === lastW) return; lastW = window.innerWidth; redrawSection(document.querySelector('section.tab.active')); }, 200);
+  });
+})();
+</script>
+</body>
+</html>

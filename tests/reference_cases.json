@@ -1,0 +1,350 @@
+[
+ {
+  "params": {
+   "s": 14,
+   "t": 0.5,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.55,
+   "fm": 22.807696434816087,
+   "fsCrush": 2.082630314541146,
+   "fsSlide": 9.893146418454023,
+   "deflection": 59.630255755431406,
+   "unstable": 40
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.55,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.61,
+   "fm": 17.885138842078458,
+   "fsCrush": 2.6558362459142058,
+   "fsSlide": 9.085177826675922,
+   "deflection": 46.438003100798205,
+   "unstable": 26
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.6,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.64,
+   "fm": 14.798842511516263,
+   "fsCrush": 3.2097104866840858,
+   "fsSlide": 8.27245805462481,
+   "deflection": 36.60661931103698,
+   "unstable": 17
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.65,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.67,
+   "fm": 12.64596153747678,
+   "fsCrush": 3.7561398442682257,
+   "fsSlide": 7.719487874838357,
+   "deflection": 30.25377176371169,
+   "unstable": 10
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.7,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.69,
+   "fm": 11.044589678962144,
+   "fsCrush": 4.300748274105513,
+   "fsSlide": 7.209694070829353,
+   "deflection": 25.29448669570994,
+   "unstable": 4
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.75,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.7,
+   "fm": 9.80017229656144,
+   "fsCrush": 4.846853561611993,
+   "fsSlide": 6.713383160770285,
+   "deflection": 21.219467573634855,
+   "unstable": 1
+  }
+ },
+ {
+  "params": {
+   "s": 25,
+   "t": 0.5,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "pandeo",
+   "fsCrush": 0.0,
+   "fsSlide": 0.0,
+   "unstable": 100
+  }
+ },
+ {
+  "params": {
+   "s": 40,
+   "t": 0.5,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "pandeo",
+   "fsCrush": 0.0,
+   "fsSlide": 0.0,
+   "unstable": 100
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.5,
+   "E": 5000,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "pandeo",
+   "fsCrush": 0.0,
+   "fsSlide": 0.0,
+   "unstable": 100
+  }
+ },
+ {
+  "params": {
+   "s": 30,
+   "t": 0.3,
+   "E": 3000,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "pandeo",
+   "fsCrush": 0.0,
+   "fsSlide": 0.0,
+   "unstable": 100
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.5,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 0,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.66,
+   "fm": 7.982517787876423,
+   "fsCrush": 5.950503495543898,
+   "fsSlide": 9.94747066856645,
+   "deflection": 24.36729368258339,
+   "unstable": 11
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.5,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 0,
+   "phi": 25,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.54,
+   "fm": 24.42669381651786,
+   "fsCrush": 1.9445939084838189,
+   "fsSlide": 6.349895883782744,
+   "deflection": 62.97581670421998,
+   "unstable": 41
+  }
+ },
+ {
+  "params": {
+   "s": 18,
+   "t": 0.8,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.64,
+   "fm": 15.878063750422458,
+   "fsCrush": 2.991548638840564,
+   "fsSlide": 7.974777612325649,
+   "deflection": 48.69393326141863,
+   "unstable": 17
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.7,
+   "E": 10000,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 0.5
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.63,
+   "fm": 11.987735978763288,
+   "fsCrush": 3.962382895665035,
+   "fsSlide": 7.144895460488051,
+   "deflection": 50.09572371195142,
+   "unstable": 21
+  }
+ },
+ {
+  "params": {
+   "s": 14,
+   "t": 0.5,
+   "E": 19900,
+   "gamma": 28.9,
+   "sigmaC": 95,
+   "alpha": 18,
+   "phi": 36,
+   "gammaUp": 25.9,
+   "hUp": 1,
+   "surchCoef": 0.7777777777777778,
+   "crushFactor": 1.0
+  },
+  "result": {
+   "status": "ok",
+   "n": 0.55,
+   "fm": 22.807696434816087,
+   "fsCrush": 4.165260629082292,
+   "fsSlide": 9.893146418454023,
+   "deflection": 59.630255755431406,
+   "unstable": 40
+  }
+ }
+]
