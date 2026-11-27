@@ -1,5 +1,7 @@
-# Dovelas: estabilidad de estratos de techo y análisis de sensibilidad
 
+# Dovelas: estabilidad de estratos de techo y análisis de sensibilidad
+![dovela](images/viga_dovelada.svg)\
+  
 Aplicación para analizar la estabilidad del techo de excavaciones en macizos rocosos
 resistentes y estratificados con el modelo de dovelas (*voussoir beam*) de Diederichs y
 Kaiser (1999), y para estudiar la sensibilidad de los resultados frente a los parámetros
@@ -52,8 +54,8 @@ Una opción permite aplicar cos α también a la sobrecarga, como el programa or
 **Entradas.** Luz, espesor, módulo de deformación, peso específico, resistencia a compresión
 simple, inclinación del estrato, ángulo de fricción en estribos y peso y espesor de la capa
 superior. También son configurables el coeficiente de sobrecarga (7/9), el factor de
-aplastamiento (0,5), los límites de pandeo y de colapso y los FS mínimos admisibles de cada modo.
-
+aplastamiento (0,5), los límites de pandeo y de colapso y los FS mínimos admisibles de cada modo.\
+![dovela](images/abanico_de_deformadas.svg)\
 ## Pestañas
 
 - **Resultado**: cálculo determinista. Un panel lateral con los parámetros y el resumen de
@@ -69,8 +71,9 @@ aplastamiento (0,5), los límites de pandeo y de colapso y los FS mínimos admis
 - **Montecarlo**: distribuciones fija, normal, lognormal, uniforme o triangular para cada
   parámetro; abanico con las deformadas de los casos simulados, coloreadas por estado; probabilidad de fallo por modo con intervalo de confianza de Wilson e índice β;
   histogramas, estadísticos y correlación de rangos de Spearman como sensibilidad global.
-- **Modelo y supuestos**: formulación, criterios, valores de referencia y limitaciones.
-- **Licencia**.
+- **Modelo y supuestos**: formulación, criterios, valores de referencia y limitaciones.    
+
+  ![montecarlo](images/sim_mont.png)\
 
 ## Exportación
 
