@@ -144,7 +144,7 @@ uno de ellos a la función z.
     df = pd.DataFrame(resultados, index=t_grid,
                       columns=['n', 'zo', 'z_chk', 'z', 'fm', 'fav',
                                'buck_limit', 'fs_crush', 'fs_sliding',
-                               'deflection (mm)'])
+                               'deflection (m)'])
 
     #  Guardado en fichero excel
     df.to_excel(out_file)
@@ -159,5 +159,5 @@ df = sensib()
 df['t (m)'] = df.index
 df.plot(x='t (m)', figsize=(9, 6), y=['fs_sliding', 'fs_crush'],
         color='Green', logx=False, subplots=True)
-df.plot(x='t (m)', figsize=(9, 6), y=['deflection (mm)', 'buck_limit'],
+df.plot(x='t (m)', figsize=(9, 6), y=['deflection (m)', 'buck_limit'],
         color='Green', logx=False, subplots=True)
