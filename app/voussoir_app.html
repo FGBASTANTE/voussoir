@@ -197,6 +197,21 @@ dialog .full { grid-column: 1 / -1; }
 .dlg-info { font-size: 13px; padding: 8px 10px; background: var(--surface-2); border-radius: 6px; font-variant-numeric: tabular-nums; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
+/* ---------- Ayuda ---------- */
+.help p, .help li, .help dd { max-width: 860px; }
+.help .card h2 { scroll-margin-top: 60px; }
+.help-toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.help-toc a { color: var(--accent); text-decoration: none; }
+.help-toc a:hover { text-decoration: underline; }
+table.help-tab td { vertical-align: top; padding: 7px 8px; }
+table.help-tab td:last-child { min-width: 320px; }
+table.help-tab td.sy { font-family: var(--math); font-style: italic; font-size: 16px; white-space: nowrap; }
+table.help-tab td.sy sub { font-style: normal; font-size: 10px; }
+.help-dl { margin: 0; }
+.help-dl dt { font-weight: 600; margin-top: 12px; }
+.help-dl dd { margin: 3px 0 0; color: var(--text-primary); }
+.help-key { background: var(--surface-2); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 0; }
+
 /* ---------- Licencia y marca ---------- */
 nav.tabs button.tab-minor { margin-left: auto; font-size: 12px; }
 .copy { margin-top: 10px; font-size: 11px; color: var(--text-secondary); }
@@ -258,6 +273,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
   <button role="tab" data-tab="t-abaco" aria-selected="false">Ábaco luz–espesor</button>
   <button role="tab" data-tab="t-local" aria-selected="false">Sensibilidad local</button>
   <button role="tab" data-tab="t-mc" aria-selected="false">Montecarlo</button>
+  <button role="tab" data-tab="t-help" aria-selected="false">Ayuda</button>
   <button role="tab" data-tab="t-notes" aria-selected="false">Modelo y supuestos</button>
   <button role="tab" data-tab="t-license" aria-selected="false" class="tab-minor">Licencia</button>
 </nav>
@@ -404,6 +420,163 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
       <figure class="fig" style="max-width:900px"><figcaption><h3>Correlación de rangos de Spearman</h3><button class="btn-dl" data-chart="mc-corr" disabled>Descargar</button></figcaption><div class="chart" id="mc-corr"></div></figure>
       <p class="note">Solo intervienen los parámetros con distribución no fija. |ρ| alto indica que la variabilidad de ese parámetro domina la del resultado; con parámetros correlacionados, ρ incluye también el efecto de los parámetros correlacionados con él. En FS aplastamiento y deslizamiento los casos sin arco estable cuentan como FS = 0; en flecha y f<sub>m</sub> se excluyen.</p>
     </div>
+  </div>
+</section>
+
+<!-- ================= AYUDA ================= -->
+<section class="tab help" id="t-help">
+  <div class="card">
+    <h2>Ayuda</h2>
+    <p class="lead">Qué significa cada dato y cada resultado, y cómo leer los análisis. Las ecuaciones están en la pestaña «Modelo y supuestos».</p>
+    <nav class="help-toc" aria-label="Índice de la ayuda">
+      <a href="#h-param">Parámetros de entrada</a>
+      <a href="#h-cfg">Modelo y FS mínimos</a>
+      <a href="#h-res">Resultados y factores de seguridad</a>
+      <a href="#h-fs">FS de pandeo y de colapso</a>
+      <a href="#h-an">Barrido, ábaco y sensibilidad local</a>
+      <a href="#h-mc">Montecarlo</a>
+      <a href="#h-stat">Estadística: P<sub>f</sub>, Wilson, β</a>
+      <a href="#h-corr">Correlaciones</a>
+    </nav>
+  </div>
+
+  <div class="card">
+    <h2 id="h-param">Parámetros de entrada</h2>
+    <p>El modelo representa un estrato de techo de luz s y espesor t que, al flexionar, se apoya en los estribos y trabaja como un arco de compresión (viga de dovelas). Las capas superiores que no participan en el arco solo añaden carga.</p>
+    <div class="scroll"><table class="help-tab">
+      <thead><tr><th>Símbolo</th><th>Parámetro</th><th>Unidad</th><th>Qué representa y observaciones</th></tr></thead>
+      <tbody>
+        <tr><td class="sy">s</td><td>Luz</td><td>m</td><td>Anchura libre de la excavación entre los estribos (apoyos laterales del estrato).</td></tr>
+        <tr><td class="sy">t</td><td>Espesor</td><td>m</td><td>Espesor del estrato que forma la viga, es decir, la distancia entre las juntas de estratificación que lo limitan.</td></tr>
+        <tr><td class="sy">E</td><td>Módulo de deformación</td><td>MPa</td><td>Rigidez del estrato a lo largo de la viga. Controla el acortamiento del arco y, por tanto, el pandeo. Si el estrato tiene juntas transversales, el artículo recomienda usar un módulo reducido respecto al de la roca intacta.</td></tr>
+        <tr><td class="sy">γ</td><td>Peso específico</td><td>kN/m³</td><td>Peso del estrato por unidad de volumen. En rocas duras suele estar entre 25 y 30 kN/m³.</td></tr>
+        <tr><td class="sy">σ<sub>c</sub></td><td>Compresión simple</td><td>MPa</td><td>Resistencia a compresión simple (RCS) de la roca. Se compara con la tensión máxima del arco para el FS de aplastamiento, afectada por el factor k<sub>c</sub>.</td></tr>
+        <tr><td class="sy">α</td><td>Inclinación</td><td>°</td><td>Buzamiento del estrato respecto a la horizontal (0° en un techo horizontal). Solo actúa la componente de la carga normal al estrato, γ·cos α.</td></tr>
+        <tr><td class="sy">φ</td><td>Fricción en estribos</td><td>°</td><td>Ángulo de rozamiento del contacto entre el estrato y los estribos. Interviene solo en el FS de deslizamiento.</td></tr>
+        <tr><td class="sy">γ<sub>sup</sub></td><td>Peso esp. capa superior</td><td>kN/m³</td><td>Peso específico de las capas que descansan sobre el estrato sin trabajar como viga (sobrecarga).</td></tr>
+        <tr><td class="sy">h<sub>sup</sub></td><td>Espesor capa superior</td><td>m</td><td>Espesor de esa sobrecarga. La presión es q = γ<sub>sup</sub>·h<sub>sup</sub>. Con 0 no hay sobrecarga.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2 id="h-cfg">Modelo y FS mínimos admisibles</h2>
+    <p>Bloque plegable del panel lateral, debajo de los parámetros.</p>
+    <dl class="help-dl">
+      <dt>cos α también en la sobrecarga</dt>
+      <dd>Desmarcada (por defecto), la carga efectiva es γ·cos α + c<sub>s</sub>·q/t, como en el artículo. Marcada, es (γ + c<sub>s</sub>·q/t)·cos α, como en el programa original en Python. Solo cambia el resultado si α &gt; 0 y hay sobrecarga.</dd>
+      <dt>c<sub>s</sub>, coeficiente de sobrecarga</dt>
+      <dd>Fracción de la sobrecarga que se suma al peso propio. El valor 7/9 corresponde a una sobrecarga de distribución parabólica.</dd>
+      <dt>k<sub>c</sub>, factor de aplastamiento</dt>
+      <dd>Convierte σ<sub>c</sub> en la resistencia que se usa en el cálculo: FS = k<sub>c</sub>·σ<sub>c</sub>/f<sub>m</sub>. Si σ<sub>c</sub> es la RCS de laboratorio, el artículo recomienda usar de 1/3 a 1/2 (k<sub>c</sub> = 0,33–0,5; 0,5 por defecto). Si ya es la resistencia in situ, k<sub>c</sub> = 1.</dd>
+      <dt>Límite pandeo, B.L. (%)</dt>
+      <dd>Valor del <i>buckling limit</i> a partir del cual el estrato se considera inestable por pandeo. Por defecto el 35&nbsp;%, que corresponde a una flecha de ≈ 10&nbsp;% del espesor y al inicio del comportamiento no lineal.</dd>
+      <dt>Evaluar colapso inminente y Límite colapso, B.L. (%)</dt>
+      <dd>Segundo umbral, opcional y más alto, para el colapso inminente. Por defecto el 80&nbsp;%, que corresponde a una flecha de ≈ 25&nbsp;% del espesor. Debe ser mayor que el límite de pandeo.</dd>
+      <dt>FS mínimos (pandeo, aplastamiento, deslizamiento)</dt>
+      <dd>Valor por debajo del cual cada factor de seguridad se considera insuficiente. Con 1, «no cumple» equivale a fallo; con valores mayores, a no alcanzar el margen de diseño exigido.</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2 id="h-res">Resultados y factores de seguridad</h2>
+    <dl class="help-dl">
+      <dt>n, espesor relativo de la zona comprimida</dt>
+      <dd>Fracción del espesor que transmite el empuje en los estribos y en el centro. El cálculo prueba n = 0,01 … 1,00 y adopta el valor con menor tensión máxima. En vigas estables sale ≈ 0,75 y disminuye al acercarse al pandeo.</dd>
+      <dt>z₀ y z, brazo inicial y final</dt>
+      <dd>Brazo de palanca del arco antes y después del acortamiento elástico.</dd>
+      <dt>f<sub>m</sub> y f<sub>av</sub>, tensiones máxima y media</dt>
+      <dd>Tensión de compresión máxima del arco, en los estribos y en el centro, y su valor medio a lo largo del arco.</dd>
+      <dt>Flecha</dt>
+      <dd>Descenso del centro de la viga, z₀ − z.</dd>
+      <dt>B.L., <i>buckling limit</i></dt>
+      <dd>B.L. = 1 − (N<sub>max</sub> − N<sub>min</sub>), en %, donde N<sub>min</sub> y N<sub>max</sub> son los valores extremos de n con arco estable. Mide cuánto se ha estrechado el intervalo de soluciones posibles: 0–1&nbsp;% en una viga holgada, 100&nbsp;% cuando solo queda una solución o ninguna. La tira de colores del esquema de la viga muestra qué valores de n tienen arco estable.</dd>
+      <dt>FS aplastamiento</dt>
+      <dd>k<sub>c</sub>·σ<sub>c</sub>/f<sub>m</sub>: reserva de la roca frente a la tensión máxima del arco.</dd>
+      <dt>FS deslizamiento</dt>
+      <dd>Cociente entre la fuerza de rozamiento disponible en los estribos (empuje del arco·tan φ) y el cortante que transmiten (peso de media viga).</dd>
+      <dt>Estados</dt>
+      <dd><b>Estable</b>: cumple todos los FS mínimos. <b>No cumple</b>: algún FS por debajo de su mínimo. <b>Falla por pandeo</b>: B.L. ≥ límite de pandeo. <b>Colapso inminente</b>: B.L. ≥ límite de colapso. <b>Sin arco estable</b>: ningún n tiene solución; los FS de aplastamiento y deslizamiento valen 0 y la flecha no está definida.</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2 id="h-fs">FS de pandeo y de colapso</h2>
+    <p>El artículo da un criterio de pandeo (el valor de B.L.), pero no un factor de seguridad. La app lo define igual que los otros FS, como reserva frente a la carga:</p>
+    <p class="help-key"><b>FS pandeo</b> = λ<sub>crit</sub>: número por el que habría que multiplicar la carga efectiva γ<sub>e</sub> para que B.L. alcance el límite de pandeo.</p>
+    <ul>
+      <li>FS pandeo &gt; 1: con la carga actual B.L. está por debajo del límite. Por ejemplo, con 1,5 el estrato soportaría un 50&nbsp;% más de carga antes de alcanzarlo.</li>
+      <li>FS pandeo &lt; 1: el límite ya se ha superado. Por ejemplo, con 0,86 bastaría el 86&nbsp;% de la carga actual para alcanzarlo.</li>
+      <li>FS colapso es lo mismo referido al límite de colapso. Siempre es mayor o igual que el FS de pandeo.</li>
+    </ul>
+    <p>Ejemplo con los valores por defecto: carga efectiva 67,77 kN/m³, FS pandeo 0,86, de modo que la carga que lleva al límite del 35&nbsp;% es 0,86 × 67,77 ≈ 58,1 kN/m³. FS colapso es 1,73.</p>
+    <p>Se calcula por bisección sobre la carga. Al aumentar la carga, f<sub>m</sub> y el acortamiento crecen y B.L. también, así que el límite es único. En el «Esquema de la viga» los botones «λ = FS pandeo» y «λ = FS colapso» llevan la carga a esos límites.</p>
+    <p class="note">FS pandeo solo escala la carga. La reserva frente a la luz, el espesor o el módulo se ve en el barrido, el ábaco y la sensibilidad local.</p>
+  </div>
+
+  <div class="card">
+    <h2 id="h-an">Barrido, ábaco y sensibilidad local</h2>
+    <dl class="help-dl">
+      <dt>Barrido</dt>
+      <dd>Varía un parámetro entre dos valores con el resto fijos y dibuja los FS y la flecha. La línea vertical de puntos marca el valor actual. Sirve para ver dónde se cruza FS = 1 o el FS mínimo.</dd>
+      <dt>Ábaco luz–espesor</dt>
+      <dd>Mapa de combinaciones de s y t. El color indica el modo que gobierna (el de menor FS): atenuado si cumple los mínimos, intenso si no. Las isolíneas muestran el FS o la flecha elegidos, y la línea roja discontinua el colapso inminente.</dd>
+      <dt>Sensibilidad local</dt>
+      <dd>Varía cada parámetro ±Δ % con los demás fijos. El <b>tornado</b> ordena los parámetros por su influencia, de mayor a menor. El <b>spider</b> muestra cómo cambia el resultado al variar cada uno. La <b>elasticidad</b> es (ΔY/Y)/(ΔX/X): con elasticidad 2, un 1&nbsp;% de aumento del parámetro produce un 2&nbsp;% de aumento del resultado; el signo indica el sentido. Es una sensibilidad local alrededor del caso actual.</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2 id="h-mc">Montecarlo</h2>
+    <p>Repite el cálculo muchas veces con valores de los parámetros sorteados según sus distribuciones. Así estima la probabilidad de fallo y la dispersión de los resultados.</p>
+    <dl class="help-dl">
+      <dt>Distribuciones</dt>
+      <dd><b>Fija</b>: el valor del panel. <b>Normal</b>: media = valor del panel y dispersión dada por el CoV; en parámetros positivos se trunca en cero. <b>Lognormal</b>: siempre positiva y asimétrica, adecuada para E y σ<sub>c</sub>. <b>Uniforme</b>: cualquier valor entre mínimo y máximo con igual probabilidad. <b>Triangular</b>: entre mínimo y máximo, con la moda en el valor del panel.</dd>
+      <dt>CoV, coeficiente de variación</dt>
+      <dd>Desviación típica dividida por la media, en %. Un CoV del 25&nbsp;% en σ<sub>c</sub> = 95 MPa equivale a una desviación típica de unos 24 MPa.</dd>
+      <dt>Nº de simulaciones y semilla</dt>
+      <dd>Más simulaciones dan estimaciones más precisas (véase el apartado siguiente). La semilla fija la secuencia de números aleatorios: con la misma semilla y los mismos datos se obtiene el mismo resultado.</dd>
+      <dt>Estadísticos</dt>
+      <dd>Media, desviación típica, mínimo, máximo y percentiles. P5 es el valor que solo el 5&nbsp;% de los casos queda por debajo, P50 la mediana y P95 el valor que solo el 5&nbsp;% supera.</dd>
+      <dt>Abanico de deformadas</dt>
+      <dd>Superpone la flecha de 200 casos simulados, coloreados por estado. La concentración de líneas indica la flecha más probable.</dd>
+      <dt>Sensibilidad global</dt>
+      <dd>Correlación de Spearman entre cada parámetro simulado y el resultado. |ρ| próximo a 1 indica que la variabilidad de ese parámetro domina la del resultado; el signo indica el sentido. A diferencia de la sensibilidad local, considera toda la variación conjunta de los parámetros.</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2 id="h-stat">Estadística: probabilidad de fallo, intervalo de Wilson e índice β</h2>
+    <dl class="help-dl">
+      <dt>Probabilidad de fallo P<sub>f</sub></dt>
+      <dd>P<sub>f</sub> = k/N: casos que cumplen la condición de fallo dividido por el número de simulaciones. Se calcula para cada modo (pandeo, colapso inminente, aplastamiento, deslizamiento) con las mismas simulaciones. «Cualquier modo» cuenta cada caso una sola vez aunque falle por varios modos, de modo que recoge la dependencia entre ellos.</dd>
+      <dt>Condición de fallo</dt>
+      <dd>Que el FS del modo quede por debajo de su FS mínimo, o, en el colapso inminente, que B.L. alcance su límite. Los casos sin arco estable cuentan como fallo por pandeo.</dd>
+      <dt>Intervalo de Wilson (IC 95&nbsp;%)</dt>
+      <dd>P<sub>f</sub> se estima con un número finito de simulaciones, así que tiene error de muestreo: otra semilla daría un valor algo distinto. El intervalo contiene la P<sub>f</sub> del modelo con un 95&nbsp;% de confianza. Se usa el de Wilson porque es fiable con P<sub>f</sub> pequeñas y sin fallos: con k = 0, el límite superior es ≈ 3,8/N. Solo cubre el error de muestreo, no la incertidumbre de las distribuciones ni del modelo.</dd>
+      <dt>Índice de fiabilidad β</dt>
+      <dd>β = −Φ⁻¹(P<sub>f</sub>), donde Φ es la distribución normal estándar. Expresa P<sub>f</sub> como «número de desviaciones típicas hasta el fallo» y permite comparar con objetivos normativos: P<sub>f</sub> = 0,5 → β = 0; 0,1 → 1,28; 0,01 → 2,33; 10⁻³ → 3,09; 10⁻⁴ → 3,72. Sin fallos se muestra «β &gt; valor», calculado con el límite superior de Wilson.</dd>
+      <dt>Cuántas simulaciones hacen falta</dt>
+      <dd>El error relativo de P<sub>f</sub> es ≈ √((1 − P<sub>f</sub>)/(N·P<sub>f</sub>)). Para un error del 10&nbsp;% hacen falta N ≈ 100/P<sub>f</sub>: unas 1000 simulaciones para P<sub>f</sub> = 0,1 y unas 100 000 para P<sub>f</sub> = 0,001. Si el intervalo de Wilson es ancho respecto a P<sub>f</sub>, conviene aumentar N.</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2 id="h-corr">Correlaciones entre parámetros</h2>
+    <dl class="help-dl">
+      <dt>Para qué sirven</dt>
+      <dd>Algunos parámetros no varían de forma independiente: por ejemplo, las rocas más resistentes suelen ser también más rígidas (σ<sub>c</sub> y E correlacionados positivamente). Simularlos como independientes puede subestimar o sobrestimar la dispersión de los resultados.</dd>
+      <dt>Coeficiente de Spearman ρ<sub>s</sub></dt>
+      <dd>Correlación entre los rangos (posiciones ordenadas) de dos variables, entre −1 y 1. Con +1, cuando una crece la otra también; con −1, cuando una crece la otra decrece; con 0, son independientes. No depende del tipo de distribución, por eso se usa aquí.</dd>
+      <dt>Cómo se introducen</dt>
+      <dd>En la matriz de la pestaña Montecarlo, solo entre parámetros con distribución no fija. Las celdas vacías valen 0. La matriz es simétrica, por eso solo se rellena la mitad inferior.</dd>
+      <dt>Cómo se simulan</dt>
+      <dd>Con una cópula gaussiana: se generan normales estándar correlacionadas y cada una se transforma en la distribución de su parámetro. Cada parámetro conserva la distribución definida y la correlación de rangos resultante es la pedida. La tabla «Correlaciones pedidas y obtenidas» lo comprueba tras cada simulación.</dd>
+      <dt>Combinaciones imposibles</dt>
+      <dd>No todas las combinaciones de coeficientes son posibles. Por ejemplo, A y B muy correlacionados, A y C también, y B y C muy correlacionados en sentido contrario es contradictorio. En ese caso la matriz no es definida positiva y la app no permite ejecutar.</dd>
+      <dt>Efecto en la sensibilidad global</dt>
+      <dd>Con parámetros correlacionados, la correlación entre una entrada y un resultado incluye también el efecto de las entradas correlacionadas con ella. Por ejemplo, σ<sub>c</sub> puede aparecer correlacionado con el FS de pandeo, en el que no interviene, solo por estar correlacionado con E.</dd>
+    </dl>
   </div>
 </section>
 

@@ -72,6 +72,8 @@ aplastamiento (0,5), los límites de pandeo y de colapso y los FS mínimos admis
   parámetro, con correlaciones opcionales entre parámetros (coeficientes de Spearman,
   cópula gaussiana); abanico con las deformadas de los casos simulados, coloreadas por estado; probabilidad de fallo por modo con intervalo de confianza de Wilson e índice β;
   histogramas, estadísticos y correlación de rangos de Spearman como sensibilidad global.
+- **Ayuda**: significado de cada parámetro y resultado, el FS de pandeo y de colapso, y los
+  conceptos estadísticos (probabilidad de fallo, intervalo de Wilson, índice β, correlaciones).
 - **Modelo y supuestos**: formulación, criterios, valores de referencia y limitaciones.    
 
   ![montecarlo](images/sim_mont.png)\
