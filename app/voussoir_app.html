@@ -124,6 +124,9 @@ progress { width: 160px; align-self: center; }
 .lam-field { flex: 1; min-width: 220px; max-width: 520px; }
 .lam-field input { width: 100%; accent-color: var(--accent); }
 .lam-v { font-variant-numeric: tabular-nums; font-weight: 600; align-self: center; min-width: 70px; }
+table.corr-in td, table.corr-in th { text-align: center; padding: 3px 4px; }
+table.corr-in td.d { color: var(--text-secondary); }
+table.corr-in input { width: 58px; }
 .mc-top { display: grid; grid-template-columns: minmax(0, auto) minmax(320px, 1fr); gap: 28px; align-items: start; }
 @media (max-width: 1180px) { .mc-top { grid-template-columns: minmax(0, 1fr); } }
 .lead { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; max-width: 900px; }
@@ -244,7 +247,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
   </div>
   <div class="side-sum">
     <div id="side-sum" aria-live="polite"></div>
-    <div class="copy">© 2024 FGBASTANTE. <a href="#" id="lnk-license">Licencia MIT</a></div>
+    <div class="copy">© 2024 <a href="https://github.com/FGBASTANTE/voussoir" target="_blank" rel="noopener" title="Repositorio en GitHub">FGBASTANTE</a>. <a href="#" id="lnk-license">Licencia MIT</a></div>
   </div>
 </aside>
 
@@ -358,8 +361,12 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
     <div class="mc-top">
       <div>
         <h2>Distribuciones de los parámetros</h2>
-        <p class="lead">La media (normal, lognormal) o la moda (triangular) es el valor del panel de parámetros. Las normales de parámetros positivos se truncan en cero. Las variables se muestrean de forma independiente.</p>
+        <p class="lead">La media (normal, lognormal) o la moda (triangular) es el valor del panel de parámetros. Las normales de parámetros positivos se truncan en cero. Las variables son independientes salvo las correlaciones que se indiquen debajo.</p>
         <div class="scroll"><table id="mc-dist" class="compact"><thead><tr><th>Parámetro</th><th class="num">Valor</th><th>Distribución</th><th>Parámetros de la distribución</th></tr></thead><tbody></tbody></table></div>
+        <h3 class="sub">Correlaciones entre parámetros (coeficiente de Spearman)</h3>
+        <p class="note" style="margin-top:0">Entre parámetros con distribución no fija; 0 = independientes. Se aplican con una cópula gaussiana, que conserva las distribuciones de cada parámetro.</p>
+        <div class="scroll"><table id="mc-corr-in" class="compact corr-in"></table></div>
+        <p class="note" id="mc-corr-msg"></p>
       </div>
       <figure class="fig mc-fan"><figcaption><h3>Abanico de deformadas</h3><button class="btn-dl" data-chart="mc-fan" disabled>Descargar</button></figcaption>
         <div class="chart" id="mc-fan"><p class="note">Ejecuta la simulación para ver las deformadas de los casos simulados, coloreadas por estado.</p></div></figure>
@@ -388,10 +395,14 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
       <h3 class="sub">Estadísticos de los resultados</h3>
       <p class="note" style="margin-top:0">FS pandeo y FS colapso: todos los casos. Resto: solo casos con arco estable.</p>
       <div class="scroll"><table id="mc-stats"><thead></thead><tbody></tbody></table></div>
+      <div id="mc-corr-check" hidden>
+        <h3 class="sub">Correlaciones pedidas y obtenidas (Spearman)</h3>
+        <div class="scroll"><table id="mc-corr-tab" class="compact"><thead><tr><th>Pareja</th><th class="num">Pedida</th><th class="num">Obtenida</th></tr></thead><tbody></tbody></table></div>
+      </div>
       <h3 class="sub">Sensibilidad global</h3>
       <div class="toolbar"><label class="field">Resultado<select id="mc-corr-out" class="w-l"></select></label></div>
       <figure class="fig" style="max-width:900px"><figcaption><h3>Correlación de rangos de Spearman</h3><button class="btn-dl" data-chart="mc-corr" disabled>Descargar</button></figcaption><div class="chart" id="mc-corr"></div></figure>
-      <p class="note">Solo intervienen los parámetros con distribución no fija. |ρ| alto indica que la variabilidad de ese parámetro domina la del resultado. En FS aplastamiento y deslizamiento los casos sin arco estable cuentan como FS = 0; en flecha y f<sub>m</sub> se excluyen.</p>
+      <p class="note">Solo intervienen los parámetros con distribución no fija. |ρ| alto indica que la variabilidad de ese parámetro domina la del resultado; con parámetros correlacionados, ρ incluye también el efecto de los parámetros correlacionados con él. En FS aplastamiento y deslizamiento los casos sin arco estable cuentan como FS = 0; en flecha y f<sub>m</sub> se excluyen.</p>
     </div>
   </div>
 </section>
@@ -400,7 +411,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-r
 <section class="tab" id="t-license">
   <div class="card">
     <h2>Licencia</h2>
-    <p class="lead">Texto del archivo LICENSE del repositorio <a href="https://github.com/FGBASTANTE/voussoir_r_m" target="_blank" rel="noopener">github.com/FGBASTANTE/voussoir_r_m</a>.</p>
+    <p class="lead">Texto del archivo LICENSE del repositorio <a href="https://github.com/FGBASTANTE/voussoir" target="_blank" rel="noopener">github.com/FGBASTANTE/voussoir</a>.</p>
     <pre class="license">MIT License
 
 Copyright (c) 2024 Fernando
@@ -460,7 +471,8 @@ SOFTWARE.</pre>
     <h2>Limitaciones</h2>
     <ul>
       <li>E debe ser el módulo de deformación representativo del estrato; Diederichs y Kaiser recomiendan reducirlo cuando hay juntas transversales.</li>
-      <li>En Montecarlo las variables son independientes: no se modelan correlaciones (p. ej. entre σ<sub>c</sub> y E).</li>
+      <li>Correlaciones en Montecarlo: se introducen como coeficientes de Spearman ρ<sub>s</sub> y se aplican con una cópula gaussiana. Se generan normales estándar correladas con ρ<sub>z</sub> = 2·sin(π·ρ<sub>s</sub>/6) (factorización de Cholesky) y cada una se transforma en su distribución con la función inversa. Así se conservan las distribuciones de cada parámetro y la correlación de rangos obtenida es la pedida. La matriz debe ser definida positiva.</li>
+      <li>Con parámetros correlacionados, la correlación de Spearman entre una entrada y un resultado recoge también el efecto de las entradas correlacionadas con ella.</li>
       <li>La probabilidad de fallo es tan fiable como las distribuciones asignadas; con P<sub>f</sub> muy pequeñas hacen falta muchas simulaciones (el IC lo indica).</li>
     </ul>
     <h2>Exportación de gráficos</h2>
@@ -753,40 +765,93 @@ var Modelo = (function () {
     return 'tipo desconocido';
   }
 
-  function muestrear(value, dist, g, positive) {
+  // Función de distribución normal estándar (erfc de Numerical Recipes, error relativo < 1,2e-7)
+  function normCdf(x) {
+    var z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.5 * z);
+    var r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 +
+      t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? 1 - r / 2 : r / 2;
+  }
+
+  // Transforma una normal estándar z en una muestra de la distribución marginal (transformada inversa).
+  // Es monótona creciente en z, así que conserva los rangos (y la correlación de Spearman).
+  function desdeNormal(value, dist, z, positive) {
     switch (dist.type) {
       case 'normal':
-        for (var k = 0; k < 1000; k++) {
-          var x = value + dist.cov * Math.abs(value) * g.normal();
-          if (!positive || x > 0) return x;
+        var sd = dist.cov * Math.abs(value), pa = positive ? normCdf(-value / sd) : 0;
+        if (pa > 1e-12) {                                   // normal truncada en cero
+          var u0 = pa + normCdf(z) * (1 - pa);
+          return value + sd * invNorm(Math.min(u0, 1 - 1e-16));
         }
-        return value;
+        var x = value + sd * z;
+        return positive && x <= 0 ? value * 1e-9 : x;
       case 'lognormal':
         var s2 = Math.log(1 + dist.cov * dist.cov);
-        return Math.exp(Math.log(value) - s2 / 2 + Math.sqrt(s2) * g.normal());
+        return Math.exp(Math.log(value) - s2 / 2 + Math.sqrt(s2) * z);
       case 'uniforme':
-        return dist.min + (dist.max - dist.min) * g();
+        return dist.min + (dist.max - dist.min) * normCdf(z);
       case 'triangular':
-        var a = dist.min, b = dist.max, c = value, u = g(), fc = (c - a) / (b - a);
+        var a = dist.min, b = dist.max, c = value, u = normCdf(z), fc = (c - a) / (b - a);
         return u < fc ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c));
       default:
         return value;
     }
   }
 
-  function muestraParametros(p, dists, g) {
-    var q = Object.assign({}, p);
-    PARAMS.forEach(function (d) {
-      var dist = dists[d.key];
-      if (dist && dist.type !== 'fija') {
-        var v = muestrear(p[d.key], dist, g, d.positive);
-        if (d.min !== undefined) v = Math.max(v, d.min);
-        if (d.max !== undefined) v = Math.min(v, d.max);
-        q[d.key] = v;
-      }
-    });
-    return q;
+  function muestrear(value, dist, g, positive) { return desdeNormal(value, dist, g.normal(), positive); }
+
+  // Correlación de rangos (Spearman) → correlación de la cópula gaussiana
+  function rhoNormal(rs) { return 2 * Math.sin(Math.PI * rs / 6); }
+
+  // Descomposición de Cholesky; null si la matriz no es definida positiva
+  function cholesky(A) {
+    var n = A.length, L = A.map(function () { return new Array(n).fill(0); });
+    for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) {
+      var sum = A[i][j];
+      for (var k = 0; k < j; k++) sum -= L[i][k] * L[j][k];
+      if (i === j) { if (!(sum > 1e-10)) return null; L[i][i] = Math.sqrt(sum); }
+      else L[i][j] = sum / L[j][j];
+    }
+    return L;
   }
+
+  function corrKey(a, b) {
+    var ia = PARAMS.findIndex(function (d) { return d.key === a; }), ib = PARAMS.findIndex(function (d) { return d.key === b; });
+    return ia < ib ? a + '|' + b : b + '|' + a;
+  }
+
+  // Prepara el muestreo conjunto con cópula gaussiana. corr: { 'a|b': ρ de Spearman } entre
+  // parámetros no fijos (los que faltan valen 0). Devuelve { keys, sample(g) } o { error }.
+  function preparaMuestreo(p, dists, corr) {
+    corr = corr || {};
+    var defs = PARAMS.filter(function (d) { return dists[d.key] && dists[d.key].type !== 'fija'; });
+    var n = defs.length, R = defs.map(function (d, i) { return defs.map(function (e, j) { return i === j ? 1 : 0; }); });
+    for (var i = 0; i < n; i++) for (var j = 0; j < i; j++) {
+      var rs = corr[corrKey(defs[i].key, defs[j].key)];
+      if (rs === undefined || rs === null || rs === '') rs = 0;
+      if (!(rs > -1 && rs < 1)) return { error: 'coeficiente fuera de (−1, 1) entre ' + defs[i].key + ' y ' + defs[j].key };
+      R[i][j] = R[j][i] = rhoNormal(rs);
+    }
+    var L = cholesky(R);
+    if (!L) return { error: 'la matriz de correlaciones no es definida positiva (la combinación de coeficientes no es posible)' };
+    return {
+      keys: defs.map(function (d) { return d.key; }),
+      sample: function (g) {
+        var e = defs.map(function () { return g.normal(); }), q = Object.assign({}, p);
+        defs.forEach(function (d, i) {
+          var z = 0;
+          for (var k = 0; k <= i; k++) z += L[i][k] * e[k];
+          var v = desdeNormal(p[d.key], dists[d.key], z, d.positive);
+          if (d.min !== undefined) v = Math.max(v, d.min);
+          if (d.max !== undefined) v = Math.min(v, d.max);
+          q[d.key] = v;
+        });
+        return q;
+      }
+    };
+  }
+
+  function muestraParametros(p, dists, g) { return preparaMuestreo(p, dists, {}).sample(g); }
 
   // ---------- Estadística ----------
   function wilson(k, n) {
@@ -867,7 +932,7 @@ var Modelo = (function () {
     PARAMS: PARAMS, CONFIG: CONFIG, LAMBDA_MAX: LAMBDA_MAX, OUTPUTS: OUTPUTS, defaults: defaults, validate: validate,
     cargaEfectiva: cargaEfectiva, calcular: calcular, barrido: barrido, sensibilidadLocal: sensibilidadLocal,
     spider: spider, rng: rng, validarDist: validarDist, muestrear: muestrear, muestraParametros: muestraParametros,
-    wilson: wilson, invNorm: invNorm, spearman: spearman, descriptivos: descriptivos
+    wilson: wilson, invNorm: invNorm, normCdf: normCdf, rhoNormal: rhoNormal, corrKey: corrKey, preparaMuestreo: preparaMuestreo, spearman: spearman, descriptivos: descriptivos
   };
 })();
 </script>
@@ -1441,7 +1506,7 @@ var Charts = (function () {
   };
   var EXP_DEF = { format: 'png', widthCm: 16, heightCm: 10, keep: true, dpi: 300, transparent: false, title: true };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  var state = { p: M.defaults(), dist: clone(DIST_DEF), exp: clone(EXP_DEF) };
+  var state = { p: M.defaults(), dist: clone(DIST_DEF), corr: {}, exp: clone(EXP_DEF) };
   var last = { sweep: null, local: null, mc: null, abaco: null };
 
   function $(id) { return document.getElementById(id); }
@@ -1465,6 +1530,8 @@ var Charts = (function () {
     ALL.forEach(function (d) { var v = (s.p || {})[d.key]; if (typeof v === (d.type === 'bool' ? 'boolean' : 'number')) state.p[d.key] = v; });
     M.PARAMS.forEach(function (d) { if (s.dist && s.dist[d.key]) state.dist[d.key] = Object.assign({}, DIST_DEF[d.key], s.dist[d.key]); });
     if (s.exp) state.exp = Object.assign(clone(EXP_DEF), s.exp);
+    state.corr = {};
+    if (s.corr) Object.keys(s.corr).forEach(function (k) { if (typeof s.corr[k] === 'number') state.corr[k] = s.corr[k]; });
   }
   function download(name, text, type) {
     var a = document.createElement('a');
@@ -1627,10 +1694,10 @@ var Charts = (function () {
   }
 
   $('btn-reset').addEventListener('click', function () {
-    state.p = M.defaults(); state.dist = clone(DIST_DEF);
+    state.p = M.defaults(); state.dist = clone(DIST_DEF); state.corr = {};
     buildSidebar(); syncCollapseUI(); buildDistTable(); onParamsChanged(); syncSweepRange(); abacoRange();
   });
-  $('btn-save').addEventListener('click', function () { download('voussoir_config.json', JSON.stringify({ p: state.p, dist: state.dist }, null, 2), 'application/json'); });
+  $('btn-save').addEventListener('click', function () { download('voussoir_config.json', JSON.stringify({ p: state.p, dist: state.dist, corr: state.corr }, null, 2), 'application/json'); });
   $('btn-load').addEventListener('click', function () { $('file-load').click(); });
   $('file-load').addEventListener('change', function (ev) {
     var f = ev.target.files[0]; if (!f) return;
@@ -1836,12 +1903,49 @@ var Charts = (function () {
         });
         check();
       }
-      sel.addEventListener('change', function () { ds.type = sel.value; fields(); save(); });
+      sel.addEventListener('change', function () { ds.type = sel.value; fields(); buildCorrTable(); save(); });
       fields();
       tb.appendChild(tr);
     });
+    buildCorrTable();
   }
 
+  // ---------- Matriz de correlaciones (Spearman) ----------
+  function currentDists() { var d = {}; M.PARAMS.forEach(function (p) { d[p.key] = toDist(state.dist[p.key]); }); return d; }
+  function checkCorr() {
+    var r = M.preparaMuestreo(state.p, currentDists(), state.corr);
+    $('mc-corr-msg').textContent = r.error ? 'No se puede simular: ' + r.error + '.' : '';
+    $('mc-corr-msg').style.color = r.error ? C.css('--critical') : '';
+    return r;
+  }
+  function buildCorrTable() {
+    var vars = M.PARAMS.filter(function (d) { return state.dist[d.key].type !== 'fija'; });
+    var tab = $('mc-corr-in');
+    if (vars.length < 2) { tab.innerHTML = '<tr><td class="note" style="text-align:left">Hacen falta al menos dos parámetros con distribución no fija.</td></tr>'; checkCorr(); return; }
+    var html = '<tr><th></th>' + vars.map(function (d) { return '<th><span class="sym" style="font-size:15px">' + d.sym + '</span></th>'; }).join('') + '</tr>';
+    vars.forEach(function (di, i) {
+      html += '<tr><th title="' + di.label + '"><span class="sym" style="font-size:15px">' + di.sym + '</span></th>';
+      vars.forEach(function (dj, j) {
+        if (j < i) html += '<td><input class="num" inputmode="decimal" data-k="' + M.corrKey(di.key, dj.key) + '" title="ρs entre ' + plain(di.sym) + ' y ' + plain(dj.sym) + '"></td>';
+        else if (j === i) html += '<td class="d">1</td>';
+        else html += '<td></td>';
+      });
+      html += '</tr>';
+    });
+    tab.innerHTML = html;
+    tab.querySelectorAll('input').forEach(function (inp) {
+      var k = inp.dataset.k;
+      inp.value = state.corr[k] ? showNum(state.corr[k]) : '';
+      inp.placeholder = '0';
+      inp.addEventListener('input', function () {
+        var v = inp.value.trim() === '' ? 0 : parseNum(inp.value);
+        inp.classList.toggle('invalid', !(v > -1 && v < 1));
+        if (v === 0) delete state.corr[k]; else state.corr[k] = v;
+        checkCorr(); save();
+      });
+    });
+    checkCorr();
+  }
   var running = false;
   $('mc-run').addEventListener('click', function () {
     if (running) { running = false; return; }
@@ -1849,6 +1953,8 @@ var Charts = (function () {
     var dists = {}, bad = [];
     M.PARAMS.forEach(function (d) { dists[d.key] = toDist(state.dist[d.key]); var e = M.validarDist(state.p[d.key], dists[d.key]); if (e) bad.push(plain(d.sym) + ' (' + d.name + '): ' + e); });
     if (bad.length) { alert('Distribuciones no válidas:\n' + bad.join('\n')); return; }
+    var sampler = M.preparaMuestreo(state.p, dists, state.corr);
+    if (sampler.error) { alert('Correlaciones no válidas: ' + sampler.error + '.'); return; }
     var N = Math.min(200000, Math.max(100, Math.round(num('mc-n')) || 10000));
     var g = M.rng(Math.round(num('mc-seed')) || 1);
     var varKeys = M.PARAMS.filter(function (d) { return dists[d.key].type !== 'fija'; }).map(function (d) { return d.key; });
@@ -1859,7 +1965,7 @@ var Charts = (function () {
     function chunk() {
       var end = Math.min(N, i + 500);
       for (; i < end && running; i++) {
-        var q = M.muestraParametros(p, dists, g), r = M.calcular(q);
+        var q = sampler.sample(g), r = M.calcular(q);
         varKeys.forEach(function (k) { X[k][i] = q[k]; });
         Y.fsBuck[i] = r.fsBuck; Y.fsCollapse[i] = r.fsCollapse; if (r.collapse) cnt.col++; Y.fsCrush[i] = r.fsCrush; Y.fsSlide[i] = r.fsSlide; Y.deflection[i] = r.deflection; Y.fm[i] = r.fm;
         if (r.failBuckling) cnt.b++; if (r.failCrush) cnt.c++; if (r.failSlide) cnt.s++; if (r.fail) cnt.any++;
@@ -1871,7 +1977,7 @@ var Charts = (function () {
       if (done < 2) return;
       varKeys.forEach(function (k) { X[k] = X[k].subarray(0, done); });
       Object.keys(Y).forEach(function (k) { Y[k] = Y[k].subarray(0, done); });
-      last.mc = { N: done, X: X, Y: Y, cnt: cnt, varKeys: varKeys, lim: { b: p.fsLimBuck, c: p.fsLimCrush, s: p.fsLimSlide }, col: p.collapseOn ? p.collapseLimitPct : null };
+      last.mc = { N: done, X: X, Y: Y, cnt: cnt, varKeys: varKeys, lim: { b: p.fsLimBuck, c: p.fsLimCrush, s: p.fsLimSlide }, col: p.collapseOn ? p.collapseLimitPct : null, corr: Object.assign({}, state.corr) };
       showMC();
     }
     chunk();
@@ -1906,7 +2012,19 @@ var Charts = (function () {
     }).join('');
     showCorr();
     drawFan();
+    showCorrCheck();
     $('mc-csv').disabled = false;
+  }
+  // Correlaciones de Spearman pedidas frente a obtenidas en las muestras
+  function showCorrCheck() {
+    var R = last.mc, rows = [];
+    for (var i = 0; i < R.varKeys.length; i++) for (var j = 0; j < i; j++) {
+      var a = R.varKeys[j], b = R.varKeys[i], k = M.corrKey(a, b), target = R.corr[k] || 0;
+      if (!target) continue;
+      rows.push('<tr><td>' + defOf(a).sym + ' – ' + defOf(b).sym + '</td><td class="num">' + fmt(target, 2) + '</td><td class="num">' + fmt(M.spearman(Array.from(R.X[a]), Array.from(R.X[b])), 2) + '</td></tr>');
+    }
+    $('mc-corr-check').hidden = !rows.length;
+    $('mc-corr-tab').querySelector('tbody').innerHTML = rows.join('');
   }
   function drawFan() {
     var R = last.mc; if (!R) return;

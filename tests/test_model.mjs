@@ -107,6 +107,34 @@ for (const [type, extra] of [['normal', {}], ['lognormal', {}], ['uniforme', { m
   check(Math.abs(sd - expSd) / expSd < 0.02, `${type}: desv. ${sd} (esperada ${expSd})`);
 }
 
+// Correlaciones (cópula gaussiana): ρ de Spearman obtenida = pedida y marginales conservadas
+{
+  const p = Modelo.defaults();
+  const dists = { t: { type: 'normal', cov: 0.1 }, E: { type: 'lognormal', cov: 0.25 }, sigmaC: { type: 'lognormal', cov: 0.25 },
+    phi: { type: 'uniforme', min: 30, max: 42 }, gamma: { type: 'triangular', min: 27, max: 31 } };
+  const corr = { [Modelo.corrKey('E', 'sigmaC')]: 0.7, [Modelo.corrKey('t', 'phi')]: -0.4, [Modelo.corrKey('gamma', 'E')]: 0.3 };
+  const sm = Modelo.preparaMuestreo(p, dists, corr), g = Modelo.rng(11), N = 40000;
+  check(!sm.error, 'matriz válida: ' + sm.error);
+  const X = {}; sm.keys.forEach(k => X[k] = []);
+  for (let i = 0; i < N; i++) { const q = sm.sample(g); sm.keys.forEach(k => X[k].push(q[k])); }
+  for (const [a, b] of [['E', 'sigmaC'], ['t', 'phi'], ['gamma', 'E'], ['t', 'E'], ['sigmaC', 'phi']]) {
+    const target = corr[Modelo.corrKey(a, b)] || 0, got = Modelo.spearman(X[a], X[b]);
+    check(Math.abs(got - target) < 0.02, `ρs(${a}, ${b}) = ${got.toFixed(3)}, pedida ${target}`);
+  }
+  const mean = v => v.reduce((x, y) => x + y, 0) / v.length, sd = v => { const m = mean(v); return Math.sqrt(mean(v.map(x => (x - m) ** 2))); };
+  check(Math.abs(mean(X.E) / p.E - 1) < 0.01 && Math.abs(sd(X.E) / mean(X.E) - 0.25) < 0.01, 'marginal lognormal de E');
+  check(Math.abs(mean(X.t) / p.t - 1) < 0.005 && Math.abs(sd(X.t) / mean(X.t) - 0.1) < 0.005, 'marginal normal de t');
+  check(Math.min(...X.phi) >= 30 && Math.max(...X.phi) <= 42 && Math.abs(mean(X.phi) - 36) < 0.1, 'marginal uniforme de φ');
+  check(Math.abs(mean(X.gamma) - (27 + 31 + 28.9) / 3) < 0.03, 'marginal triangular de γ');
+  // matriz imposible: ρ12 = ρ13 = 0,9 y ρ23 = −0,9
+  const bad = Modelo.preparaMuestreo(p, dists, { [Modelo.corrKey('E', 'sigmaC')]: 0.9, [Modelo.corrKey('E', 't')]: 0.9, [Modelo.corrKey('sigmaC', 't')]: -0.9 });
+  check(!!bad.error, 'matriz no definida positiva detectada');
+  check(!!Modelo.preparaMuestreo(p, dists, { [Modelo.corrKey('E', 'sigmaC')]: 1 }).error, 'ρ = 1 rechazado');
+  // las correlaciones con parámetros fijos se ignoran
+  check(!Modelo.preparaMuestreo(p, { E: dists.E }, corr).error, 'correlaciones con parámetros fijos ignoradas');
+  console.log('Correlaciones comprobadas');
+}
+
 // Rendimiento orientativo
 const t0 = Date.now();
 for (let i = 0; i < 2000; i++) Modelo.calcular(Modelo.muestraParametros(defaults, { t: { type: 'normal', cov: 0.1 } }, g));

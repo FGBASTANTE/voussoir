@@ -69,7 +69,8 @@ aplastamiento (0,5), los límites de pandeo y de colapso y los FS mínimos admis
 - **Sensibilidad local**: diagramas tornado y spider y elasticidades (ΔY/Y)/(ΔX/X) con
   variaciones de ±Δ %.
 - **Montecarlo**: distribuciones fija, normal, lognormal, uniforme o triangular para cada
-  parámetro; abanico con las deformadas de los casos simulados, coloreadas por estado; probabilidad de fallo por modo con intervalo de confianza de Wilson e índice β;
+  parámetro, con correlaciones opcionales entre parámetros (coeficientes de Spearman,
+  cópula gaussiana); abanico con las deformadas de los casos simulados, coloreadas por estado; probabilidad de fallo por modo con intervalo de confianza de Wilson e índice β;
   histogramas, estadísticos y correlación de rangos de Spearman como sensibilidad global.
 - **Modelo y supuestos**: formulación, criterios, valores de referencia y limitaciones.    
 
@@ -108,7 +109,7 @@ node tests/compare_paper.mjs
 
 `voussoir.py` y `Voussoir.ipynb` contienen la implementación inicial en Python, con un
 análisis de sensibilidad frente al espesor. La rama
-[`python-original`](https://github.com/FGBASTANTE/voussoir_r_m/tree/python-original)
+[`python-original`](https://github.com/FGBASTANTE/voussoir/tree/python-original)
 conserva el repositorio tal como estaba antes de la aplicación.
 
 ## Referencias
