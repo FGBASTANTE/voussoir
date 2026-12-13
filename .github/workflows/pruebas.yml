@@ -1,0 +1,36 @@
+name: Pruebas del modelo
+
+# Contrasta el modelo de app/voussoir_app.html con voussoir.py, con la réplica de
+# referencia y con Diederichs y Kaiser (1999), y comprueba que los ficheros de
+# referencia de tests/ siguen coincidiendo con lo que generan los scripts de Python.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install numpy pandas
+      - name: Ficheros de referencia al día
+        run: |
+          python tests/reference_model.py > tests/reference_cases.json
+          python tests/run_original.py voussoir.py tests/original_cases.json
+          git diff --exit-code -- tests/reference_cases.json tests/original_cases.json
+      - name: Modelo frente a la referencia Python
+        run: node tests/test_model.mjs
+      - name: Modelo frente a voussoir.py
+        run: node tests/compare_original.mjs
+      - name: Modelo frente al artículo
+        run: node tests/compare_paper.mjs

@@ -107,6 +107,11 @@ node tests/compare_original.mjs
 node tests/compare_paper.mjs
 ```
 
+GitHub Actions (`.github/workflows/pruebas.yml`) repite todas estas comprobaciones en cada
+pull request y en cada cambio de `main`, y verifica que los ficheros de referencia de `tests/`
+coinciden con los que generan los scripts de Python. Las convenciones del proyecto para
+colaboradores, incluido Claude, están en [`CLAUDE.md`](CLAUDE.md).
+
 ## Implementación en Python
 
 `voussoir.py` y `Voussoir.ipynb` contienen la implementación inicial en Python, con un
