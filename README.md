@@ -1,11 +1,25 @@
 
-# Dovelas: estabilidad de estratos de techo y análisis de sensibilidad
-![dovela](images/viga_dovelada.svg)\
-  
+<p align="center">
+  <img src="app/icono_dovela.svg" width="112" alt="Icono de la app: viga dovelada con el arco de compresión">
+</p>
+
+<h1 align="center">Dovelas: estabilidad de estratos de techo y análisis de sensibilidad</h1>
+
+<p align="center"><b>Herramienta docente y de investigación</b> · modelo de dovelas de Diederichs y Kaiser (1999) · pandeo, aplastamiento y deslizamiento · sensibilidad y Montecarlo</p>
+
+<p align="center">Fernando García Bastante · <a href="https://orcid.org/0000-0003-1974-1549">ORCID 0000-0003-1974-1549</a><br>
+CINTECX, Universidade de Vigo · GESSMin · Escola de Enxeñaría de Minas e Enerxía</p>
+
+<!-- PENDIENTE: cuando Zenodo asigne el DOI común a todas las versiones, sustituya YYYYYYYY y descomente:
+<p align="center"><a href="https://doi.org/10.5281/zenodo.YYYYYYYY"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.YYYYYYYY.svg" alt="DOI 10.5281/zenodo.YYYYYYYY"></a></p>
+-->
+
 Aplicación para analizar la estabilidad del techo de excavaciones en macizos rocosos
 resistentes y estratificados con el modelo de dovelas (*voussoir beam*) de Diederichs y
 Kaiser (1999), y para estudiar la sensibilidad de los resultados frente a los parámetros
 de entrada.
+
+![Viga dovelada: estrato de techo que trabaja como arco de compresión](images/viga_dovelada.svg)
 
 > M.S. Diederichs y P.K. Kaiser. *Stability of large excavations in laminated hard rock
 > masses: the voussoir analogue revisited.* International Journal of Rock Mechanics and
