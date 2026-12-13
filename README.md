@@ -123,6 +123,29 @@ conserva el repositorio tal como estaba antes de la aplicación.
 - Beer, G. y Meek, J.L. (1982). Design curves for roofs and hanging walls in bedded rock
   based on voussoir beam and plate solutions. *Trans. Inst. Min. Metall.* 91, A18–A22.
 
+## Cómo citar
+
+Si utiliza este software en un trabajo docente o de investigación, cítelo con los datos de
+[`CITATION.cff`](CITATION.cff). GitHub los ofrece en formato APA y BibTeX con el botón
+«Cite this repository» de la columna derecha.
+
+> García Bastante, F. (2026). *Dovelas: estabilidad de estratos de techo y análisis de
+> sensibilidad (voussoir)* (versión 1.0.0) [Software]. https://github.com/FGBASTANTE/voussoir
+
+```bibtex
+@software{garcia_bastante_2026_voussoir,
+  author  = {García Bastante, Fernando},
+  title   = {Dovelas: estabilidad de estratos de techo y análisis de sensibilidad (voussoir)},
+  version = {1.0.0},
+  year    = {2026},
+  url     = {https://github.com/FGBASTANTE/voussoir}
+}
+```
+
+Cite también el modelo en que se basa: Diederichs y Kaiser (1999), véase [Referencias](#referencias).
+
+<!-- PENDIENTE: cuando Zenodo asigne el DOI, añádalo a la cita y al BibTeX (publisher = {Zenodo}, doi = {...}). -->
+
 ## Licencia
 
 MIT. Véase [LICENSE](LICENSE).
