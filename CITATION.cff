@@ -1,0 +1,64 @@
+cff-version: 1.2.0
+message: "Si utiliza este software, cítelo con los metadatos de este fichero."
+type: software
+title: "Dovelas: estabilidad de estratos de techo y análisis de sensibilidad (voussoir)"
+abstract: >-
+  Aplicación web autónoma (un único fichero HTML, sin dependencias) e
+  implementación inicial en Python, para la docencia y la investigación, que
+  analizan la estabilidad del techo de excavaciones en macizos rocosos
+  resistentes y estratificados con el modelo de dovelas (voussoir beam) de
+  Diederichs y Kaiser (1999). Calcula los factores de seguridad frente a
+  pandeo (snap-through), colapso inminente, aplastamiento y deslizamiento en
+  estribos, la flecha y el buckling limit, e incluye barridos de parámetros,
+  ábaco luz–espesor, sensibilidad local (tornado, spider y elasticidades) y
+  simulación de Montecarlo con correlaciones, probabilidad de fallo e índice
+  de fiabilidad β, con resultados reproducibles mediante semilla. Una batería
+  de pruebas automáticas contrasta el modelo con el programa original en
+  Python y con los resultados publicados en el artículo.
+authors:
+  - given-names: Fernando
+    family-names: García Bastante
+    orcid: "https://orcid.org/0000-0003-1974-1549"
+    affiliation: "CINTECX, Universidade de Vigo, GESSMin, Escola de Enxeñaría de Minas e Enerxía, 36310 Vigo, Spain"
+repository-code: "https://github.com/FGBASTANTE/voussoir"
+license: MIT
+version: 1.0.0
+date-released: "2026-12-13"
+# PENDIENTE: cuando Zenodo asigne los DOI a esta versión, descomente y complete
+# las líneas siguientes (y actualice version y date-released si cambian).
+# doi: 10.5281/zenodo.XXXXXXXX
+# identifiers:
+#   - type: doi
+#     value: 10.5281/zenodo.XXXXXXXX
+#     description: "DOI de la versión 1.0.0."
+#   - type: doi
+#     value: 10.5281/zenodo.YYYYYYYY
+#     description: "DOI común a todas las versiones; resuelve siempre a la última."
+keywords:
+  - dovelas
+  - voussoir beam
+  - estabilidad de techos
+  - macizos rocosos estratificados
+  - pandeo
+  - factor de seguridad
+  - análisis de sensibilidad
+  - simulación de Montecarlo
+  - probabilidad de fallo
+  - mecánica de rocas
+  - docencia
+  - roof stability
+references:
+  - type: article
+    title: "Stability of large excavations in laminated hard rock masses: the voussoir analogue revisited"
+    authors:
+      - given-names: M. S.
+        family-names: Diederichs
+      - given-names: P. K.
+        family-names: Kaiser
+    journal: "International Journal of Rock Mechanics and Mining Sciences"
+    volume: 36
+    issue: 1
+    start: 97
+    end: 117
+    year: 1999
+    doi: 10.1016/S0148-9062(98)00180-6
