@@ -14,6 +14,12 @@ CINTECX, Universidade de Vigo · GESSMin · Escola de Enxeñaría de Minas e Ene
 <p align="center"><a href="https://doi.org/10.5281/zenodo.YYYYYYYY"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.YYYYYYYY.svg" alt="DOI 10.5281/zenodo.YYYYYYYY"></a></p>
 -->
 
+> **Aviso.** Herramienta docente y de investigación. Su uso y la interpretación de los
+> resultados deben ser supervisados por un técnico competente. Se ofrece sin garantía de
+> ningún tipo, y el autor no asume responsabilidad alguna por los resultados ni por el uso
+> que se haga de ellos. No sustituye al estudio geotécnico ni al proyecto de sostenimiento
+> de la excavación.
+
 Aplicación para analizar la estabilidad del techo de excavaciones en macizos rocosos
 resistentes y estratificados con el modelo de dovelas (*voussoir beam*) de Diederichs y
 Kaiser (1999), y para estudiar la sensibilidad de los resultados frente a los parámetros
